@@ -124,7 +124,8 @@ roles are excluded. Skill demand: `uv run opportunity-radar insights skills`
   overseer stage (`oversee: true`) that re-researches the state of the art
   every 3 milestones and before evolve rounds and steers with reasons;
   plans get a review gate so autopilot merges them; `secrets` passes named
-  credentials to one project's sessions (AD-52). Status 2026-11-17: Replay,
+  credentials to one project's sessions (AD-52); a project's `deadline`
+  keeps its evolve rounds from waiting for spare usage (AD-53). Status 2026-11-17: Replay,
   Anvil done; Switchboard, Tributary finishing (release steps are
   Patrick's); Tape, Lease, Tern building; Augur (Metaculus forecasting
   fleet) and Hindsight (look-ahead-free LLM trading audit) approved as

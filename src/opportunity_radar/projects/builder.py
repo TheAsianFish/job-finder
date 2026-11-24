@@ -48,7 +48,7 @@ import subprocess
 import textwrap
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from opportunity_radar.projects.portfolio import Project
 
@@ -462,19 +462,31 @@ def pick(
     return options[0] if options else None
 
 
-def hold_evolve(options: list[Option], why: str) -> list[Option]:
+def hold_evolve(options: list[Option], why: str, today: date | None = None) -> list[Option]:
     """Without spare usage, evolve rounds wait so other projects' required
     work goes first (AD-48). When no other project has work, a round is the
     only use of the slot and runs under the normal governor (2026-10-20:
-    Patrick paused the rest to finish Replay, and spare usage never came)."""
+    Patrick paused the rest to finish Replay, and spare usage never came).
+    A project with an outside `deadline` that has not passed is never held
+    (AD-53: Augur's shadow round had to land before a tournament round)."""
     if not any(st.kind not in (*_IDLE_STAGES, "evolve") for _, _, st in options):
         return options
+    today = today or datetime.now(UTC).date()
     return [
         (p, s, Stage("wait", reason=f"evolve waits for spare Claude usage ({why})"))
-        if st.kind == "evolve"
+        if st.kind == "evolve" and not before_deadline(p, today)
         else (p, s, st)
         for p, s, st in options
     ]
+
+
+def before_deadline(project: Project, today: date) -> bool:
+    """True while the project's deadline (YYYY-MM-DD) is today or later.
+    A malformed date counts as no deadline."""
+    try:
+        return bool(project.deadline) and date.fromisoformat(project.deadline) >= today
+    except ValueError:
+        return False
 
 
 # ---------------------------------------------------------------- resume entry

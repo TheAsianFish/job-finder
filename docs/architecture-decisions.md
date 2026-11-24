@@ -1151,3 +1151,21 @@ automatic changes, so each carries its evidence and lands in projects.yaml,
 the journal and #projects, never silently. Exposing a Metaculus token to an
 agent session is a small, opted-in risk (a bot account with sponsored
 credits, no payment method); sessions still never print or commit secrets.
+
+## AD-53: A project with an outside deadline is not held for spare usage (2026-11-24)
+
+Context: Augur finished its ten planned milestones on 2026-11-23, and its
+next work (a shadow round on the 2026-11-30 MiniBench round, pre-registered
+before the round opens) arrives as an evolve round. AD-48 holds evolve
+rounds while any other project has required work, and Tern, Tape, Lease and
+Tributary all did, with the governor allowing one project. The round would
+have run after the tournament window it exists for.
+
+Decision: `deadline: YYYY-MM-DD` in projects.yaml (optional). Until that
+date passes, `hold_evolve` leaves the project's evolve rounds alone; they go
+in normal priority order like required work. A malformed date counts as no
+deadline. Augur carries `deadline: 2026-11-30`.
+
+Trade-offs: other projects' required work can wait behind a deadline
+project's evolve round. Deadlines are set by Patrick (or on his decision)
+for outside dates only, and expire on their own.

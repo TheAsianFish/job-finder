@@ -161,6 +161,9 @@ scales how many projects may start sessions, like an autoscaler:
 - **Evolve rounds only with spare usage** (AD-48): well behind the weekly
   pace and the 5-hour window under half used; otherwise they wait, unless
   no other project has work (then the normal limits apply).
+- **Outside deadlines** (AD-53): `deadline: YYYY-MM-DD` on a project keeps
+  its evolve rounds from being held for spare usage until that date passes
+  (Augur: the 2026-11-30 MiniBench round).
 - **Nothing paid** (AD-48): agents use only free, open-source tools,
   models and data, and keep heavy runs out of per-PR CI (private-repo
   Actions minutes are a monthly allowance).

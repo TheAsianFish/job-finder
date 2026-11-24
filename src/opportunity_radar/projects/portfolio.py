@@ -87,6 +87,10 @@ class Project:
     # Builder secrets this project's sessions may see, by name (AD-52; e.g.
     # METACULUS_TOKEN). Never Anthropic keys: sessions stay on the Max plan.
     secrets: list[str] = field(default_factory=list)
+    # ISO date (YYYY-MM-DD) of an outside deadline, e.g. a tournament round.
+    # Until it passes, this project's evolve rounds are not held for spare
+    # usage (AD-53); its work still goes in its normal priority order.
+    deadline: str = ""
 
     @property
     def repo_name(self) -> str:
@@ -118,7 +122,17 @@ def load_projects(path: Path | None = None) -> list[Project]:
         data["status"] = status if status in STATUSES else "proposed"
         for key in ("skills", "stack", "questions", "steer", "frontier", "secrets"):
             data[key] = [str(x) for x in data.get(key) or []]
-        for key in ("problem", "pitch", "why", "release", "repo", "proposed", "notes", "title"):
+        for key in (
+            "problem",
+            "pitch",
+            "why",
+            "release",
+            "repo",
+            "proposed",
+            "notes",
+            "title",
+            "deadline",
+        ):
             data[key] = str(data.get(key) or "")
         data["autopilot"] = bool(data.get("autopilot"))
         data["ci_fix_started"] = [int(n) for n in data.get("ci_fix_started") or []]
@@ -149,6 +163,7 @@ def save_projects(projects: list[Project], path: Path | None = None) -> None:
             "oversee",
             "overseen_at",
             "secrets",
+            "deadline",
         ):
             if not row[key]:
                 del row[key]

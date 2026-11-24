@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -689,6 +690,30 @@ def test_evolve_waits_for_spare_usage_only_while_others_have_work():
     # Nothing else to do: the round is the only use of the slot.
     assert hold_evolve([evolve, waiting], "ahead of pace") == [evolve, waiting]
     assert hold_evolve([evolve], "ahead of pace") == [evolve]
+
+
+def test_deadline_project_evolves_without_spare_usage(tmp_path):
+    from datetime import date
+
+    augur = Project(slug="augur", title="Augur", status="building", deadline="2026-11-30")
+    anvil = Project(slug="anvil", title="Anvil", status="building")
+    evolve = (augur, RepoState(exists=True), Stage("evolve"))
+    build = (anvil, RepoState(exists=True), Stage("build", milestone="M6"))
+
+    assert hold_evolve([evolve, build], "ahead of pace", today=date(2026, 11, 30)) == [
+        evolve,
+        build,
+    ]
+    held = hold_evolve([evolve, build], "ahead of pace", today=date(2026, 12, 1))
+    assert held[0][2].kind == "wait"
+    broken = (replace(augur, deadline="soon"), RepoState(exists=True), Stage("evolve"))
+    assert hold_evolve([broken, build], "x", today=date(2026, 11, 1))[0][2].kind == "wait"
+
+    path = tmp_path / "projects.yaml"
+    save_projects([augur, anvil], path)
+    loaded = load_projects(path)
+    assert loaded[0].deadline == "2026-11-30" and loaded[1].deadline == ""
+    assert "deadline" not in path.read_text().split("slug: anvil")[1]
 
 
 def test_steer_and_problem_first_fields_round_trip(tmp_path):
