@@ -277,7 +277,14 @@ def commit_and_push(directory: Path, message: str, push: bool = True) -> str:
         return "committed"
     pushed = git("push", "-q")
     if pushed.returncode != 0:
-        git("pull", "-q", "--rebase")
+        if git("pull", "-q", "--rebase").returncode != 0:
+            # A conflicting remote edit (the builder writes projects.yaml too):
+            # never leave the repo mid-rebase. The commit stays local.
+            git("rebase", "--abort")
+            return (
+                "push failed: the remote changed the same lines; the commit is kept "
+                "locally (git -C resume/private pull --rebase, resolve, push)"
+            )
         pushed = git("push", "-q")
     return (
         "committed and pushed"
