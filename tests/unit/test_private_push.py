@@ -61,3 +61,24 @@ def test_non_conflicting_remote_edit_is_rebased_and_pushed(tmp_path):
 
     (mine / "c.txt").write_text("c\n")
     assert commit_and_push(mine, "mine") == "committed and pushed"
+
+
+def test_pull_latest_brings_a_stale_clone_up_to_date(tmp_path):
+    from opportunity_radar.resume.ledger import pull_latest
+
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    seed = _clone(remote, tmp_path / "seed")
+    (seed / "projects.yaml").write_text("steer: a\n")
+    _git(seed, "add", "-A")
+    _git(seed, "commit", "-qm", "seed")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+
+    stale = _clone(remote, tmp_path / "stale")
+    (seed / "projects.yaml").write_text("steer: builder\n")
+    _git(seed, "commit", "-qam", "builder")
+    _git(seed, "push", "-q", "origin", "HEAD:main")
+
+    assert pull_latest(stale) == ""
+    assert (stale / "projects.yaml").read_text() == "steer: builder\n"
+    assert pull_latest(tmp_path / "not-a-repo") == ""

@@ -248,6 +248,26 @@ def sync_to_db(session: Session, apps: list[Application]) -> SyncResult:
     return result
 
 
+def pull_latest(directory: Path) -> str:
+    """Rebase the private repo onto its remote before an edit. Returns "" on
+    success (or when there is nothing to do), otherwise a warning; a failed
+    rebase is aborted, never left half-done."""
+    if not (directory / ".git").exists():
+        return ""
+    result = subprocess.run(
+        ["git", "-C", str(directory), "pull", "-q", "--rebase", "--autostash"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode == 0:
+        return ""
+    subprocess.run(
+        ["git", "-C", str(directory), "rebase", "--abort"], capture_output=True, check=False
+    )
+    return f"could not update the private repo first: {result.stderr.strip()[:200]}"
+
+
 def commit_and_push(directory: Path, message: str, push: bool = True) -> str:
     """Commit the private repo (if it is one) and push. Returns a status line."""
     if not (directory / ".git").exists():

@@ -35,6 +35,21 @@ def _save_and_push(projects, message: str, push: bool) -> str:
     return commit_and_push(private_dir(), message, push=push)
 
 
+def _load_fresh(push: bool):
+    """projects.yaml as the remote has it now. The builder rewrites the file
+    on every run, so a command that edits a stale local copy collides with it
+    on push (2026-12-01: a steer from a clone 121 commits behind)."""
+    from opportunity_radar.projects.portfolio import load_projects
+    from opportunity_radar.resume.ledger import pull_latest
+    from opportunity_radar.resume.paths import private_dir
+
+    if push:
+        status = pull_latest(private_dir())
+        if status:
+            console.print(f"[yellow]{status}[/yellow]")
+    return load_projects()
+
+
 def _notify(title: str, markdown: str, channel: str = "projects") -> None:
     from opportunity_radar.notifications.discord import notifier_for
 
@@ -114,9 +129,9 @@ def projects_list() -> None:
 
 
 def _set(slug: str, status: str, push: bool) -> None:
-    from opportunity_radar.projects.portfolio import load_projects, set_status
+    from opportunity_radar.projects.portfolio import set_status
 
-    projects = load_projects()
+    projects = _load_fresh(push)
     try:
         project = set_status(projects, slug, status)
     except (KeyError, ValueError) as exc:
@@ -152,9 +167,9 @@ def projects_steer(
     push: bool = typer.Option(True, "--push/--no-push"),
 ) -> None:
     """Steer a project: plan, build and evolve sessions follow it (AD-44)."""
-    from opportunity_radar.projects.portfolio import find, load_projects
+    from opportunity_radar.projects.portfolio import find
 
-    projects = load_projects()
+    projects = _load_fresh(push)
     project = find(projects, slug)
     if project is None:
         console.print(f"[red]No project {slug!r} in projects.yaml[/red]")
@@ -191,9 +206,9 @@ def projects_step(
         pick,
         read_state,
     )
-    from opportunity_radar.projects.portfolio import active_projects, find, load_projects
+    from opportunity_radar.projects.portfolio import active_projects, find
 
-    projects = load_projects()
+    projects = _load_fresh(push)
     # Every active project is decided, even for a run started for one slug:
     # the governor's slots go to the first projects with work (AD-42), and
     # the slug is only a preference among those allowed to run.
@@ -312,10 +327,10 @@ def projects_oversee(
     from datetime import date
 
     from opportunity_radar.projects.builder import apply_oversight, parse_oversight
-    from opportunity_radar.projects.portfolio import OWNER, find, load_projects
+    from opportunity_radar.projects.portfolio import OWNER, find
     from opportunity_radar.resume.paths import private_dir
 
-    projects = load_projects()
+    projects = _load_fresh(push)
     project = find(projects, slug)
     if project is None:
         console.print(f"[red]No project {slug!r} in projects.yaml[/red]")
@@ -345,7 +360,7 @@ def projects_scout_merge(
     push: bool = typer.Option(True, "--push/--no-push"),
 ) -> None:
     """Add the scout's proposals to projects.yaml and ask Patrick on Discord."""
-    from opportunity_radar.projects.portfolio import Project, add_proposals, load_projects, slugify
+    from opportunity_radar.projects.portfolio import Project, add_proposals, slugify
 
     raw = json.loads(proposals_file.read_text(encoding="utf-8"))
     items = raw.get("projects", raw) if isinstance(raw, dict) else raw
@@ -367,7 +382,7 @@ def projects_scout_merge(
                 frontier=[str(f) for f in item.get("frontier") or []],
             )
         )
-    projects = load_projects()
+    projects = _load_fresh(push)
     added = add_proposals(projects, new)
     if not added:
         console.print("No new project proposals.")
