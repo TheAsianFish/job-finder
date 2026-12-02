@@ -160,6 +160,21 @@ def _proposal(text: str = VERIFIED_TEXT) -> Proposal:
     )
 
 
+def test_a_fill_in_the_blank_question_is_asked_once_per_entry(tmp_path):
+    from opportunity_radar.resume.proposals import asks_for_numbers
+
+    first = _proposal(
+        "Validated clustering against <baseline>, improving <metric> from <X> to <Y>."
+    )
+    reworded = _proposal("Validated time-series clustering against <baseline> using <metric>.")
+    plain = _proposal("Cut export latency by memoizing the grid's selection callbacks.")
+    assert asks_for_numbers(first.text) and not asks_for_numbers(plain.text)
+    assert asks_for_numbers("Automated schedules for [N] workloads.")
+    assert fresh([first, reworded, plain], tmp_path) == [first, plain]
+    record(tmp_path, [first], role="Intern @ Acme", link="https://example/pr/1")
+    assert fresh([reworded, plain], tmp_path) == [plain]
+
+
 def test_fresh_skips_logged_and_verified_proposals(tmp_path):
     first, second = _proposal(), _proposal("Another true-sounding bullet about the queue work.")
     assert fresh([first, second, first], tmp_path) == [first, second]

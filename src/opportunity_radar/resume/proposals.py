@@ -59,15 +59,32 @@ def _load_log(repo: Path) -> list[dict]:
     return [r for r in rows or [] if isinstance(r, dict)]
 
 
+# A blank Patrick must fill in: <baseline>, <X>, [N].
+_BLANK = re.compile(r"<[^<>\n]{1,40}>|\[[A-Z]{1,3}\]")
+
+
+def asks_for_numbers(text: str) -> bool:
+    return bool(_BLANK.search(text))
+
+
 def fresh(proposals: list[Proposal], repo: Path) -> list[Proposal]:
-    """Proposals never made before and not already verified."""
-    known = {str(r.get("key")) for r in _load_log(repo)}
+    """Proposals never made before and not already verified. A bullet with
+    blanks for Patrick to fill is asked once per entry: rewordings of the same
+    question are not new (2026-12-02: five PRs asked "<baseline> ... <X> to
+    <Y>" about the same IBM bullet)."""
+    log = _load_log(repo)
+    known = {str(r.get("key")) for r in log}
     known |= {proposal_key(v.text) for v in load_verified(repo / "verified.yaml")}
+    asked = {str(r.get("entry")) for r in log if asks_for_numbers(str(r.get("text") or ""))}
     out, seen = [], set()
     for proposal in proposals:
         key = proposal_key(proposal.text)
         if key in known or key in seen:
             continue
+        if asks_for_numbers(proposal.text):
+            if proposal.entry_id in asked:
+                continue
+            asked.add(proposal.entry_id)
         seen.add(key)
         out.append(proposal)
     return out
