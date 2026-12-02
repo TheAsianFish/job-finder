@@ -29,15 +29,20 @@ For each bullet, check in this order, and record the outcome:
 5. **Editor, STAR.** Strong plain verb, the hard part (situation/task
    compressed), a concrete result. No banned words (see the writer's rules),
    no two bullets with the same achievement or the same opening verb.
-6. **ATS.** The posting keywords this bullet should carry for the role
+6. **Format (Patrick, 2026-12-02).** Exactly 2 bullets in the entry, each
+   180 to 215 visible characters with one \textbf{} metric and a comparison,
+   the heading on one line with four technologies; the strongest two win and
+   the rest stay as alternates in BULLETS.md. Numbers must match the
+   project's current RESULTS.md, not an earlier milestone's.
+7. **ATS.** The posting keywords this bullet should carry for the role
    families it claims (`Fits:`) appear naturally, as the real names of
    things used, never stuffed.
-7. **Senior-engineer test.** Apply "Impressive, not jargon" from the voice
+8. **Senior-engineer test.** Apply "Impressive, not jargon" from the voice
    guide: a reader who never saw the project gets the problem and why it was
    hard, the result has a reference point, and every technical term carries
    the story or a target-role keyword. Cut clutter; a shorter, clearer bullet
    that impresses beats a dense one.
-8. **Voice.** Does it follow "Patrick's resume voice" (in this prompt)?
+9. **Voice.** Does it follow "Patrick's resume voice" (in this prompt)?
    Weak or repeated lead verbs, more than two technologies, a jargon chain,
    a bare ratio like "7/32", or no result: rewrite it.
 

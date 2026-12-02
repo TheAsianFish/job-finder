@@ -29,12 +29,19 @@ ONE project entry in Jake's resume template, exactly this shape:
     \resumeItem{...}
   \resumeItemListEnd
 
-- **4 to 6 bullets, each a different achievement.** Cover the angles the
-  project really has, so it can fit different postings. For example: the core
-  system and its hard part, evaluation and measurement, backend/API and data,
-  infrastructure/CI/deploy, frontend, performance. The tailor shows 2 or 3, so
-  every bullet must stand on its own. Don't write two wordings of the same
-  achievement: near-duplicates are dropped.
+- **Exactly 2 bullets (Patrick, 2026-12-02).** The project section holds
+  three or four projects on one page, so each entry gets two lines' worth of
+  signal, not six. Bullet 1: what the project is, its core mechanism, and its
+  headline number with a comparison ("replaying a 6-task suite in 222ms vs.
+  51s live"). Bullet 2: the hardest or most surprising measured result, again
+  against a baseline or an outside reference ("0 of 5,432 updates lost vs.
+  4.2\% with leases alone"). Other strong achievements go in BULLETS.md as
+  alternates with their talk tracks, never in the entry. Model the shape on
+  his own Replay and Repolix entries in resume.tex.
+- **It must fit.** Each bullet 180 to 215 characters of visible text, so it
+  fills two lines with no word or two dangling on a third. The heading line
+  fits on one line: a descriptor of at most six words and an \emph{} list of
+  four technologies. Comparisons are written "X vs.\ Y".
 - **STAR in one sentence:** what you built (strong, plain verb), the hard
   engineering decision or problem, and the result, measured when
   RESULTS.md has the number. Shape: "Built X that does Y by Z, cutting/raising
@@ -58,10 +65,9 @@ ONE project entry in Jake's resume template, exactly this shape:
   cache, Alembic migrations), because those are the words an ATS and an
   interviewer both look for. Each skill named must be visibly used in the
   code.
-- Each bullet is at most 220 characters, LaTeX-escaped (\%, \&, \#, \_). Bold
-  at most one headline metric per bullet with \textbf{}. The \emph{} tech list
-  holds the 4 to 7 technologies a posting would search for, most important
-  first.
+- LaTeX-escaped (\%, \&, \#, \_). Bold exactly one headline metric per
+  bullet with \textbf{}. The \emph{} tech list holds the 4 technologies a
+  posting would search for, most important first.
 - Patrick must be able to talk about every bullet for five minutes. If you
   can't write that talk track (below) from the code, the bullet goes.
 

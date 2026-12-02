@@ -634,7 +634,7 @@ def test_cli_bullets_updates_one_pr_per_project_and_finish_adds_the_interview(
         app, ["projects", "finish", "evalkit", *args, "--interview", str(interview)]
     )
     assert result.exit_code == 0, result.output
-    assert opened[-1]["branch"].startswith("projects/evalkit-resume-")
+    assert opened[-1]["branch"] == "projects/evalkit-bullets"
     assert "mock interview" in opened[-1]["body"]
     assert (worktree / "prep" / "evalkit-interview.md").exists()
     assert load_projects()[0].status == "done"

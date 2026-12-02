@@ -432,7 +432,6 @@ def _propose_entry(
     (merge = true). While the project is being built (AD-41) one PR per
     project, on a fixed branch, follows the milestones; the final entry at
     finish gets its own PR with the mock-interview gate."""
-    from datetime import date
 
     from opportunity_radar.projects.builder import unbacked_numbers, upsert_project, validate_entry
     from opportunity_radar.projects.portfolio import find, load_projects
@@ -540,9 +539,9 @@ def _propose_entry(
 
     url = open_private_pr(
         private_dir(),
-        branch=f"projects/{project.slug}-resume-{date.today().isoformat()}"
-        if final
-        else f"projects/{project.slug}-bullets",
+        # One PR per project, updated in place by every bullets and finish
+        # pass (2026-12-02: dated finish branches left three open PRs each).
+        branch=f"projects/{project.slug}-bullets",
         title=f"{'Add project to resume' if final else 'Resume bullets'}: {project.title}",
         body=body,
         message=f"{'Propose resume entry' if final else 'Update resume bullets'} for {project.title}",
