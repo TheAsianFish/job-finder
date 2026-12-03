@@ -11,7 +11,7 @@ from opportunity_radar.config import load_settings
 from opportunity_radar.db import repositories as repo
 from opportunity_radar.db.engine import get_engine, reset_engine, session_scope
 from opportunity_radar.db.tables import Base
-from opportunity_radar.discovery.repair import repair_failing_sources
+from opportunity_radar.discovery.repair import render_repair_report, repair_failing_sources
 from opportunity_radar.models.company import CompanySource
 
 REGISTRY = """
@@ -170,7 +170,35 @@ async def test_failing_source_with_unchanged_config_needs_attention(home, ctx):
     respx.get(url__regex=r"https://fineco\.com/.*").mock(
         return_value=Response(200, text='<a href="https://boards.greenhouse.io/fineco">Jobs</a>')
     )
+    respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/fineco/jobs.*").mock(
+        return_value=Response(404)
+    )
     result = await repair_failing_sources(ctx, db_url=db_url)
     assert result.repaired == []
     assert [e.company_id for e in result.needs_attention] == ["fineco"]
-    assert "still failing" in result.entries[0].detail
+    assert "still fails" in result.entries[0].detail
+
+
+@respx.mock
+async def test_stale_failures_on_a_working_board_are_recovered(home, ctx):
+    _root, db_url = home
+    with session_scope(db_url) as session:
+        repo.sync_companies(
+            session,
+            [CompanySource(id="fineco", name="FineCo", domain="fineco.com", adapter="greenhouse")],
+        )
+        for _ in range(5):
+            repo.update_source_state_failure(session, "fineco", "HTTP 404")
+    respx.get(url__regex=r"https://fineco\.com/.*").mock(
+        return_value=Response(200, text='<a href="https://boards.greenhouse.io/fineco">Jobs</a>')
+    )
+    respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/fineco/jobs.*").mock(
+        return_value=Response(
+            200, json={"jobs": [{"id": 1, "title": "Software Engineer Intern", "content": ""}]}
+        )
+    )
+    result = await repair_failing_sources(ctx, db_url=db_url)
+    assert result.repaired == []
+    assert result.needs_attention == []
+    assert result.entries[0].outcome == "recovered"
+    assert "Recovered" in render_repair_report(result, 3)

@@ -44,7 +44,7 @@ _ADAPTER_CONFIG_KEYS = {
     "ashby": "job_board_name",
 }
 
-Outcome = Literal["repaired", "needs_attention", "empty"]
+Outcome = Literal["repaired", "needs_attention", "empty", "recovered"]
 
 
 @dataclass
@@ -194,14 +194,35 @@ async def repair_failing_sources(
         if candidate.adapter == company.adapter and candidate.adapter_config == dict(
             company.adapter_config
         ):
-            outcome: Outcome = "empty" if kind == "silent" else "needs_attention"
-            what = "board appears genuinely empty" if kind == "silent" else "still failing"
-            result._add(
-                entry(
-                    outcome,
-                    f"discovery re-found the current {fingerprint.adapter} config — {what}",
+            if kind == "silent":
+                result._add(
+                    entry(
+                        "empty",
+                        f"discovery re-found the current {fingerprint.adapter} config — "
+                        "board appears genuinely empty",
+                    )
                 )
-            )
+                continue
+            # The failure count may predate a fix or a transient outage: the
+            # current config is only "still failing" if it fails right now.
+            current = await validate_company(company, ctx)
+            if current.ok:
+                result._add(
+                    entry(
+                        "recovered",
+                        f"current {fingerprint.adapter} config works now "
+                        f"({current.job_count or 0} jobs); the failures are stale",
+                        job_count=current.job_count,
+                    )
+                )
+            else:
+                result._add(
+                    entry(
+                        "needs_attention",
+                        f"discovery re-found the current {fingerprint.adapter} config and it "
+                        f"still fails ({current.detail})",
+                    )
+                )
             continue
         validation = await validate_company(candidate, ctx)
         if not validation.ok or not validation.job_count:
@@ -410,6 +431,14 @@ def render_repair_report(result: RepairResult, min_failures: int) -> str:
             "in `config/companies.example.yaml`; never scrape around a missing API.",
             "",
         ]
+    recovered = [e for e in result.entries if e.outcome == "recovered"]
+    if recovered:
+        lines.append(
+            "Recovered (current config works now; failures predate a fix or an outage): "
+            + ", ".join(e.company_id for e in recovered)
+            + "."
+        )
+        lines.append("")
     if empty:
         lines.append(
             "Empty boards (current config re-found, 0 jobs): "
