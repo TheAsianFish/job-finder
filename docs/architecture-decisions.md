@@ -1199,3 +1199,31 @@ the same as other registry changes. Unrepairable sources are listed but never
 disabled automatically (disabling needs a dated reason). The report holds
 only public registry data and error classes, so it is safe in this public
 repo's logs.
+
+## AD-55: Project resume PRs follow main; the number check reads the whole RESULTS.md (2026-12-03)
+
+Context: each project's resume PR (`projects/<slug>-bullets` in the private
+repo) is cut from main when the builder writes it. The 2026-12-02 resume
+refresh (#27) rewrote every reserve entry, so the Tern and Tape PRs opened
+after it would conflict once it merged (a plain merge of each was simulated
+and conflicted), and a PR that happened to merge cleanly would have left two
+copies of an entry. Separately, the build job seals its outputs under Linux's
+128 KiB limit for one env value and cut RESULTS.md to 60 KB, so Tern's
+(280 KB) and Tape's (220 KB) number checks flagged 4 and 7 numbers that the
+full files contain, and the PR snapshots were partial.
+
+Decision: `projects rebase-resume-prs` (in the scan chain, so within ~10
+minutes of a merge) rebuilds an open project resume PR on the current main
+when main has changed a file the PR also writes: the PR's entry is upserted
+into main's resume.tex (replaced in place, never duplicated) and its snapshot
+files are copied, with the same title and body. It is mechanical: no model
+calls, and a branch whose resume.tex has edits outside its entry, or that
+deletes a file, is reported and left alone. The build job now also seals a
+pointer (repo, pushed commit, path) when RESULTS.md is longer than the
+excerpt, and the record job fetches the whole file with `AGENT_GH_TOKEN`
+before the number check; a failed fetch keeps the excerpt and warns.
+
+Trade-offs: a rebuilt PR is force-pushed, the same as every builder update
+to these branches. The check that skips hand-edited branches is exact
+(upserting the branch's entry into its own base must reproduce the branch),
+so it errs toward leaving a PR for Patrick.

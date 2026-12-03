@@ -147,6 +147,19 @@ jobs:
           DISCORD_WEBHOOK_PROJECTS: ${{ secrets.DISCORD_WEBHOOK_PROJECTS }}
         run: bash scripts/wake_builder.sh
 
+      # A project's resume PR is cut from the private repo's main; once main's
+      # resume.tex moves (a merged refresh), the PR conflicts or would add a
+      # second copy of the entry. Replay it on the new main: mechanical, no
+      # model calls, hand edits outside the entry left alone (AD-54).
+      - name: Rebase project resume PRs
+        if: always() && vars.ENABLE_PROJECT_BUILDER == 'true' && env.HAS_CAREER_KEY == 'true'
+        continue-on-error: true
+        env:
+          AGENT_GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_RESUME: ${{ secrets.DISCORD_WEBHOOK_RESUME }}
+        run: uv run opportunity-radar projects rebase-resume-prs
+
       - name: Persist database
         if: always()
         uses: actions/cache/save@v6

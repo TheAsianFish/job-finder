@@ -175,7 +175,9 @@ roles are excluded. Skill demand: `uv run opportunity-radar insights skills`
   `companies repair` on the cloud DB snapshot and opens/refreshes one PR
   from `auto/source-repair` patching `companies.example.yaml`; unrepairable
   sources are listed (PR body, job summary, `#agent-log` Mondays), never
-  disabled automatically.
+  disabled automatically. The scan chain also replays open project resume
+  PRs onto the private main when main changed their files
+  (`projects rebase-resume-prs`, AD-55).
 - Cloud scans read the committed `config/*.example.yaml` files (local
   copies are gitignored), so registry/scoring changes must land in the
   example files to reach the hourly GitHub Actions scan.

@@ -465,6 +465,14 @@ jobs:
             cp .agent/RESUME.tex "$out/RESUME.tex"
             results=.agent/RESULTS.md; [ -s "$results" ] || results=RESULTS.md
             head -c 60000 "$results" > "$out/RESULTS.md" 2>/dev/null || true
+            # A sealed payload must stay under Linux's 128 KiB limit for one
+            # env value, so a long RESULTS.md (Tern's is 280 KB) travels as an
+            # excerpt plus a pointer to the pushed commit; the record job
+            # fetches the whole file so the number check sees all of it.
+            # (If HEAD never reached GitHub, the fetch fails and the excerpt stays.)
+            if [ "$(wc -c < "$results")" -gt 60000 ] && git ls-files --error-unmatch RESULTS.md >/dev/null 2>&1; then
+              printf '%s %s %s\n' "$(jq -r .repo "$CTX")" "$(git rev-parse HEAD)" RESULTS.md > "$out/results.ref"
+            fi
             head -c 30000 .agent/INTERVIEW.md > "$out/INTERVIEW.md" 2>/dev/null || true
             head -c 40000 .agent/BULLETS.md > "$out/BULLETS.md" 2>/dev/null || true
             head -c 30000 .agent/BULLETS-REVIEW.md > "$out/CRITIQUE.md" 2>/dev/null || true
@@ -562,6 +570,19 @@ jobs:
           d="$RUNNER_TEMP/payload"
           bash scripts/seal.sh open "$d" <<< "$PAYLOAD"
           touch "$d/RESULTS.md" "$d/INTERVIEW.md" "$d/BULLETS.md" "$d/CRITIQUE.md"
+          # The payload holds a 60 KB excerpt of a long RESULTS.md; fetch the
+          # whole file at the pushed commit (prints nothing private).
+          if [ -s "$d/results.ref" ]; then
+            read -r ref_repo ref_sha ref_path < "$d/results.ref"
+            if GH_TOKEN="$AGENT_GH_TOKEN" gh api -H "Accept: application/vnd.github.raw" \
+                 "repos/${ref_repo}/contents/${ref_path}?ref=${ref_sha}" > "$RUNNER_TEMP/RESULTS.full" 2>/dev/null \
+               && [ "$(wc -c < "$RUNNER_TEMP/RESULTS.full")" -gt "$(wc -c < "$d/RESULTS.md")" ]; then
+              mv "$RUNNER_TEMP/RESULTS.full" "$d/RESULTS.md"
+              echo "Using the full RESULTS.md ($(wc -c < "$d/RESULTS.md") bytes)."
+            else
+              echo "::warning::Could not fetch the full RESULTS.md; the number check uses the 60 KB excerpt."
+            fi
+          fi
           ctx="$RUNNER_TEMP/ctx/context.json"
           files=(--entry "$d/RESUME.tex" --results "$d/RESULTS.md" --notes "$d/BULLETS.md")
           [ -s "$d/CRITIQUE.md" ] && files+=(--critique "$d/CRITIQUE.md")
