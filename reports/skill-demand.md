@@ -1,6 +1,6 @@
 # Internship skill & ATS-keyword demand
 
-Generated 2026-10-07 by `opportunity-radar insights skills` from **449** active, US-workable internship postings with full descriptions. Share = fraction of postings mentioning the skill.
+Generated 2026-12-02 by `opportunity-radar insights skills` from **444** active, US-workable internship postings with full descriptions. Share = fraction of postings mentioning the skill.
 
 ## Biggest gaps (asked for often, not on your profile)
 
@@ -8,19 +8,19 @@ Generated 2026-10-07 by `opportunity-radar insights skills` from **449** active,
 |---|---|---|
 | Linux | cloud | 15% |
 | Embedded systems | concept | 14% |
-| Deep learning | ml | 10% |
+| Deep learning | ml | 11% |
+| Distributed systems | concept | 10% |
 | Rust | language | 10% |
 | Computer vision | ml | 10% |
 | PyTorch | ml | 9% |
 | CUDA/GPU | ml | 8% |
 | Go | language | 8% |
 | Spark | data | 6% |
-| TensorFlow | ml | 6% |
+| TensorFlow | ml | 5% |
 | Agile/Scrum | concept | 5% |
-| MATLAB | language | 4% |
-| GCP | cloud | 3% |
-| Data structures & algorithms | concept | 3% |
+| MATLAB | language | 5% |
 | System design | concept | 3% |
+| Node.js | backend | 3% |
 
 ## Top demanded skills
 
@@ -30,50 +30,50 @@ Generated 2026-10-07 by `opportunity-radar insights skills` from **449** active,
 | 2 | C++ | language | 33% | yes |
 | 3 | Collaboration/teamwork | soft | 28% | **no** |
 | 4 | Machine learning | ml | 26% | yes |
-| 5 | Problem solving | soft | 22% | **no** |
-| 6 | Debugging | concept | 17% | yes |
-| 7 | Java | language | 16% | yes |
-| 8 | Linux | cloud | 15% | **no** |
-| 9 | Git | tooling | 15% | yes |
-| 10 | Embedded systems | concept | 14% | **no** |
-| 11 | C | language | 14% | yes |
-| 12 | SQL | language | 13% | yes |
-| 13 | TypeScript | language | 12% | yes |
-| 14 | LLMs/GenAI | ml | 10% | yes |
-| 15 | Deep learning | ml | 10% | **no** |
-| 16 | Rust | language | 10% | **no** |
-| 17 | Computer vision | ml | 10% | **no** |
-| 18 | JavaScript | language | 9% | yes |
-| 19 | PyTorch | ml | 9% | **no** |
-| 20 | CUDA/GPU | ml | 8% | **no** |
-| 21 | Communication | soft | 8% | **no** |
-| 22 | Go | language | 8% | **no** |
-| 23 | React | frontend | 8% | yes |
-| 24 | AWS | cloud | 7% | yes |
-| 25 | CI/CD | cloud | 7% | yes |
-| 26 | Object-oriented programming | concept | 6% | yes |
-| 27 | Spark | data | 6% | **no** |
-| 28 | TensorFlow | ml | 6% | **no** |
-| 29 | Operating systems | concept | 5% | yes |
-| 30 | Agile/Scrum | concept | 5% | **no** |
-| 31 | MATLAB | language | 4% | **no** |
-| 32 | Kubernetes | cloud | 4% | yes |
-| 33 | HTML/CSS | frontend | 4% | yes |
-| 34 | C# | language | 4% | yes |
-| 35 | REST APIs | backend | 3% | yes |
-| 36 | PostgreSQL | data | 3% | yes |
-| 37 | GCP | cloud | 3% | **no** |
-| 38 | Azure | cloud | 3% | yes |
-| 39 | Data structures & algorithms | concept | 3% | **no** |
-| 40 | System design | concept | 3% | **no** |
+| 5 | Problem solving | soft | 23% | **no** |
+| 6 | Data structures & algorithms | concept | 19% | yes |
+| 7 | Debugging | concept | 17% | yes |
+| 8 | Java | language | 16% | yes |
+| 9 | Linux | cloud | 15% | **no** |
+| 10 | Git | tooling | 15% | yes |
+| 11 | Embedded systems | concept | 14% | **no** |
+| 12 | LLMs/GenAI | ml | 14% | yes |
+| 13 | C | language | 14% | yes |
+| 14 | SQL | language | 14% | yes |
+| 15 | Operating systems | concept | 13% | yes |
+| 16 | TypeScript | language | 12% | yes |
+| 17 | Deep learning | ml | 11% | **no** |
+| 18 | Distributed systems | concept | 10% | **no** |
+| 19 | Rust | language | 10% | **no** |
+| 20 | Computer vision | ml | 10% | **no** |
+| 21 | JavaScript | language | 9% | yes |
+| 22 | PyTorch | ml | 9% | **no** |
+| 23 | CUDA/GPU | ml | 8% | **no** |
+| 24 | Communication | soft | 8% | **no** |
+| 25 | Go | language | 8% | **no** |
+| 26 | React | frontend | 8% | yes |
+| 27 | AWS | cloud | 7% | yes |
+| 28 | CI/CD | cloud | 7% | yes |
+| 29 | Object-oriented programming | concept | 7% | yes |
+| 30 | Spark | data | 6% | **no** |
+| 31 | TensorFlow | ml | 5% | **no** |
+| 32 | Agile/Scrum | concept | 5% | **no** |
+| 33 | MATLAB | language | 5% | **no** |
+| 34 | Kubernetes | cloud | 5% | yes |
+| 35 | HTML/CSS | frontend | 4% | yes |
+| 36 | C# | language | 4% | yes |
+| 37 | REST APIs | backend | 3% | yes |
+| 38 | PostgreSQL | data | 3% | yes |
+| 39 | System design | concept | 3% | **no** |
+| 40 | Node.js | backend | 3% | **no** |
 
 ## By role family (top 8 skills each)
 
-- **general_swe** (263 postings): Python 44%, Collaboration/teamwork 28%, C++ 27%, Problem solving 23%, Java 22%, TypeScript 19%, Machine learning 17%, Git 14%
-- **infrastructure** (46 postings): Python 43%, Collaboration/teamwork 41%, Linux 30%, Problem solving 28%, Debugging 28%, C++ 22%, Embedded systems 22%, Computer vision 20%
-- **ml_systems** (46 postings): Python 83%, Machine learning 83%, Deep learning 76%, PyTorch 67%, C++ 54%, CUDA/GPU 39%, TensorFlow 37%, Computer vision 30%
-- **data_infrastructure** (26 postings): Python 73%, SQL 69%, Machine learning 35%, Problem solving 35%, Debugging 23%, C++ 19%, Collaboration/teamwork 19%, LLMs/GenAI 19%
-- **embedded** (24 postings): Embedded systems 100%, C++ 75%, C 71%, Python 62%, Debugging 46%, Linux 46%, Rust 38%, Collaboration/teamwork 33%
+- **general_swe** (261 postings): Python 44%, Collaboration/teamwork 28%, C++ 27%, Problem solving 23%, Java 22%, Data structures & algorithms 19%, TypeScript 18%, Machine learning 16%
+- **infrastructure** (45 postings): Python 42%, Collaboration/teamwork 42%, Problem solving 29%, Debugging 29%, Linux 29%, Distributed systems 29%, Operating systems 24%, Embedded systems 22%
+- **ml_systems** (45 postings): Python 82%, Machine learning 82%, Deep learning 80%, PyTorch 67%, C++ 56%, LLMs/GenAI 42%, CUDA/GPU 40%, TensorFlow 36%
+- **data_infrastructure** (26 postings): Python 73%, SQL 69%, Machine learning 35%, Problem solving 35%, Debugging 23%, LLMs/GenAI 23%, C++ 19%, Collaboration/teamwork 19%
+- **embedded** (24 postings): Embedded systems 100%, C++ 75%, C 71%, Python 62%, Debugging 46%, Linux 46%, Operating systems 42%, Rust 38%
 
 ## How to use this
 
