@@ -108,3 +108,69 @@ async def test_genuinely_empty_board_is_reported_not_rewritten(home, ctx):
     assert any("genuinely empty" in d for d in result.details)
     registry = yaml.safe_load((root / "config" / "companies.yaml").read_text())
     assert "notes" not in next(c for c in registry["companies"] if c["id"] == "fineco")
+
+
+@respx.mock
+async def test_cloud_layout_patches_the_example_registry(tmp_path, monkeypatch, ctx):
+    """With no local companies.yaml (as in CI), the example file is the one patched."""
+    (tmp_path / "config").mkdir()
+    example = tmp_path / "config" / "companies.example.yaml"
+    example.write_text("# kept\n" + REGISTRY, encoding="utf-8")
+    (tmp_path / "data").mkdir()
+    monkeypatch.setenv("OPPORTUNITY_RADAR_HOME", str(tmp_path))
+    load_settings(reload=True)
+    reset_engine()
+    db_url = f"sqlite:///{tmp_path}/data/repair.db"
+    Base.metadata.create_all(get_engine(db_url))
+    try:
+        with session_scope(db_url) as session:
+            repo.sync_companies(
+                session, [CompanySource(id="xai", name="xAI", domain="x.ai", adapter="auto")]
+            )
+            for _ in range(4):
+                repo.update_source_state_failure(session, "xai", "HTTP 404")
+        respx.get(url__regex=r"https://x\.ai/.*").mock(
+            return_value=Response(200, text="<html></html>")
+        )
+        respx.get(url__regex=r"https://boards-api\.greenhouse\.io/v1/boards/xai/jobs.*").mock(
+            return_value=Response(
+                200, json={"jobs": [{"id": 1, "title": "Software Engineer Intern", "content": ""}]}
+            )
+        )
+        respx.get(url__regex=r"https://api\.ashbyhq\.com/.*").mock(return_value=Response(404))
+        respx.get(url__regex=r"https://api\.lever\.co/.*").mock(return_value=Response(404))
+
+        result = await repair_failing_sources(ctx, db_url=db_url)
+        assert result.registry_path == example
+        assert result.repaired == ["xai"]
+        entry = result.entries[0]
+        assert entry.kind == "failing" and entry.consecutive_failures == 4
+        assert entry.last_error == "HTTP 404"
+        text = example.read_text(encoding="utf-8")
+        assert text.startswith("# kept\n")
+        assert not (tmp_path / "config" / "companies.yaml").exists()
+        xai = next(c for c in yaml.safe_load(text)["companies"] if c["id"] == "xai")
+        assert xai["adapter_config"] == {"board_token": "xai"}
+        assert xai["notes"].startswith("Auto-repaired ")
+    finally:
+        reset_engine()
+        load_settings(reload=True)
+
+
+@respx.mock
+async def test_failing_source_with_unchanged_config_needs_attention(home, ctx):
+    _root, db_url = home
+    with session_scope(db_url) as session:
+        repo.sync_companies(
+            session,
+            [CompanySource(id="fineco", name="FineCo", domain="fineco.com", adapter="greenhouse")],
+        )
+        for _ in range(3):
+            repo.update_source_state_failure(session, "fineco", "HTTP 500")
+    respx.get(url__regex=r"https://fineco\.com/.*").mock(
+        return_value=Response(200, text='<a href="https://boards.greenhouse.io/fineco">Jobs</a>')
+    )
+    result = await repair_failing_sources(ctx, db_url=db_url)
+    assert result.repaired == []
+    assert [e.company_id for e in result.needs_attention] == ["fineco"]
+    assert "still failing" in result.entries[0].detail

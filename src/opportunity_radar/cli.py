@@ -843,16 +843,43 @@ def companies_repair(
     min_failures: int = typer.Option(
         3, help="Repair sources with at least this many consecutive failures"
     ),
+    registry: str | None = typer.Option(
+        None,
+        "--registry",
+        help="Registry file to patch (default: the one settings load, "
+        "config/companies.yaml before the example)",
+    ),
+    report: str | None = typer.Option(
+        None, "--report", help="Also write a Markdown report (for a PR body or job summary)"
+    ),
 ) -> None:
-    """Re-discover ATS config for failing sources and fix companies.yaml."""
-    from opportunity_radar.discovery.repair import repair_failing_sources
+    """Re-discover ATS config for failing sources and fix the company registry."""
+    from pathlib import Path
+
+    from opportunity_radar.discovery.repair import render_repair_report, repair_failing_sources
+
+    registry_path = Path(registry) if registry else None
+    if registry_path is not None:
+        if not registry_path.exists():
+            console.print(f"[red]Registry not found: {registry_path}[/red]")
+            raise typer.Exit(1)
+        # Discover against the same registry that will be patched.
+        from opportunity_radar.config import load_companies
+
+        get_settings().companies = load_companies(registry_path)
 
     async def run() -> None:
         client, ctx = _make_ctx_client()
         try:
-            result = await repair_failing_sources(ctx, min_failures=min_failures)
+            result = await repair_failing_sources(
+                ctx, min_failures=min_failures, registry_path=registry_path
+            )
         finally:
             await client.aclose()
+        if report:
+            out = Path(report)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(render_repair_report(result, min_failures), encoding="utf-8")
         if not result.details:
             console.print("No sources currently failing — nothing to repair.")
             return
@@ -860,7 +887,7 @@ def companies_repair(
             console.print(f"  {detail}")
         console.print(
             f"[green]{len(result.repaired)} repaired[/green], "
-            f"[yellow]{len(result.unrepairable)} need manual attention[/yellow]."
+            f"[yellow]{len(result.needs_attention)} need manual attention[/yellow]."
         )
 
     asyncio.run(run())
