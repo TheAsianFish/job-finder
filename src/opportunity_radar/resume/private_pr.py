@@ -107,3 +107,92 @@ def open_private_pr(
     if created.returncode != 0:
         raise RuntimeError(f"gh pr create failed: {created.stderr.strip()[:150]}")
     return created.stdout.strip().splitlines()[-1]
+
+
+def rebase_entry_pr(repo: Path, *, branch: str, project_repo: str) -> tuple[str, list[str]]:
+    """Plan to replay one project's resume-entry PR onto the current main.
+
+    A project's bullets PR (``projects/<slug>-bullets``) is cut from main when
+    the builder writes it. If main's resume.tex moves afterwards (Patrick
+    merges a refresh), the PR conflicts, or merges cleanly while adding a
+    second copy of an entry main already has. The PR's content is
+    mechanical: one entry upserted into resume.tex plus snapshot files. So it
+    can be rebuilt on the new main exactly.
+
+    Returns ``(status, files)``: ``current`` (based on main, or main has not
+    touched any file the PR writes),
+    ``ready`` (``files`` changed besides resume.tex, to replay), or
+    ``skip: <reason>`` when the branch holds edits outside its entry (a
+    person's hand edits are never overwritten).
+    """
+    from opportunity_radar.projects.builder import find_project_entry, upsert_project
+
+    fetch = git(repo, "fetch", "-q", "origin", "main", branch)
+    if fetch.returncode != 0:
+        return f"skip: fetch failed ({fetch.stderr.strip()[:100]})", []
+    head = f"origin/{branch}"
+    main_sha = git(repo, "rev-parse", "origin/main").stdout.strip()
+    base = git(repo, "merge-base", "origin/main", head).stdout.strip()
+    if not base:
+        return "skip: no merge base with main", []
+    if base == main_sha:
+        return "current", []
+    # Main moves on every journal push; only a change to a file this PR also
+    # writes can make it conflict or duplicate. Anything else merges cleanly.
+    touched = git(repo, "diff", "--name-only", base, head).stdout.split()
+    moved = git(repo, "diff", "--name-only", base, "origin/main", "--", *touched).stdout.split()
+    if not touched or not moved:
+        return "current", []
+    branch_tex = git(repo, "show", f"{head}:resume.tex").stdout
+    base_tex = git(repo, "show", f"{base}:resume.tex").stdout
+    block = find_project_entry(branch_tex, project_repo)
+    if not block:
+        return "skip: the branch has no entry for this project", []
+    if upsert_project(base_tex, block) != branch_tex:
+        return "skip: resume.tex on the branch has edits outside the project's entry", []
+    changed = git(repo, "diff", "--name-status", base, head).stdout.splitlines()
+    files: list[str] = []
+    for row in changed:
+        status, _, name = row.partition("\t")
+        if name == "resume.tex":
+            continue
+        if not status.startswith(("A", "M")):
+            return f"skip: the branch {status.lower()} {name}; replay it by hand", []
+        files.append(name)
+    return "ready", files
+
+
+def replay_entry_pr(
+    repo: Path, *, branch: str, project_repo: str, title: str, body: str,
+    token: str | None = None,
+) -> str:  # fmt: skip
+    """Rebuild ``branch`` on main via :func:`rebase_entry_pr`'s plan.
+
+    Returns the outcome (``current``, ``rebased <url>`` or ``skip: ...``).
+    Never raises for an expected skip; RuntimeError from the push/PR step
+    propagates as in :func:`open_private_pr`.
+    """
+    from opportunity_radar.projects.builder import find_project_entry, upsert_project
+
+    status, files = rebase_entry_pr(repo, branch=branch, project_repo=project_repo)
+    if status != "ready":
+        return status
+    head = f"origin/{branch}"
+    block = find_project_entry(git(repo, "show", f"{head}:resume.tex").stdout, project_repo)
+    contents = {name: git(repo, "show", f"{head}:{name}").stdout for name in files}
+
+    def write(work: Path) -> None:
+        source = work / "resume.tex"
+        source.write_text(
+            upsert_project(source.read_text(encoding="utf-8"), block), encoding="utf-8"
+        )
+        for name, text in contents.items():
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            (work / name).write_text(text, encoding="utf-8")
+
+    url = open_private_pr(
+        repo, branch=branch, title=title, body=body,
+        message=f"Rebase the {project_repo.split('/')[-1]} resume entry onto main",
+        write=write, token=token,
+    )  # fmt: skip
+    return f"rebased {url}"

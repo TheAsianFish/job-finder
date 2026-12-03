@@ -883,3 +883,74 @@ def projects_usage(
         )
         table.add_row(slug, str(len(mine)), f"{sum(r.cost for r in mine):.2f}", f"{used:.0%}")
     console.print(table)
+
+
+@projects_app.command("rebase-resume-prs")
+def projects_rebase_resume_prs(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Report only; push nothing"),
+) -> None:
+    """Rebuild each open project resume PR on the current main.
+
+    Mechanical, no model calls: a PR whose entry was written before main's
+    resume.tex moved is replayed (its entry upserted, its snapshot files
+    copied), so it neither conflicts nor adds a duplicate entry. A branch with
+    hand edits outside its entry is reported and left alone.
+    """
+    import shutil
+    import subprocess
+
+    from opportunity_radar.projects.portfolio import find, load_projects
+    from opportunity_radar.resume.paths import private_dir
+    from opportunity_radar.resume.private_pr import (
+        rebase_entry_pr,
+        replay_entry_pr,
+        repo_slug,
+    )
+
+    repo = private_dir()
+    gh = shutil.which("gh")
+    slug = repo_slug(repo) if (repo / ".git").exists() else None
+    if gh is None or slug is None:
+        console.print("[yellow]No private repo or gh CLI; nothing to rebase.[/yellow]")
+        return
+    env = dict(os.environ)
+    token = _token() or os.environ.get("CAREER_GH_TOKEN")
+    if token:
+        env["GH_TOKEN"] = token
+    listed = subprocess.run(
+        [gh, "pr", "list", "--repo", slug, "--state", "open", "--limit", "100",
+         "--json", "headRefName,title,body,number"],
+        capture_output=True, text=True, check=False, env=env,
+    )  # fmt: skip
+    if listed.returncode != 0:
+        console.print(f"[red]gh pr list failed: {listed.stderr.strip()[:150]}[/red]")
+        raise typer.Exit(1)
+    projects = load_projects()
+    acted = 0
+    for pr in json.loads(listed.stdout or "[]"):
+        branch = pr["headRefName"]
+        if not (branch.startswith("projects/") and branch.endswith("-bullets")):
+            continue
+        project = find(projects, branch.removeprefix("projects/").removesuffix("-bullets"))
+        if project is None:
+            console.print(f"#{pr['number']} {branch}: skip: no such project")
+            continue
+        if dry_run:
+            status, files = rebase_entry_pr(repo, branch=branch, project_repo=project.repo_name)
+            console.print(f"#{pr['number']} {branch}: {status} {' '.join(files)}".rstrip())
+            continue
+        try:
+            outcome = replay_entry_pr(
+                repo, branch=branch, project_repo=project.repo_name,
+                title=pr["title"], body=pr["body"], token=token,
+            )  # fmt: skip
+        except RuntimeError as exc:
+            outcome = f"failed: {exc}"
+        console.print(f"#{pr['number']} {branch}: {outcome}")
+        acted += outcome.startswith("rebased")
+    if acted:
+        _notify(
+            "🔁 Resume PRs rebased",
+            f"{acted} project resume PR(s) rebuilt on the current main (no wording changed).",
+            channel="resume",
+        )
