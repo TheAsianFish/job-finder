@@ -171,6 +171,11 @@ roles are excluded. Skill demand: `uv run opportunity-radar insights skills`
   Patrick explicitly approved using the Simplify lists (2026-10-07).
 - Local daemon: `scripts/install_launchd.sh`; weekly self-maintenance
   (`tune` + `companies repair`) runs when `scheduler.auto_tune: true`.
+- Cloud source repair: `.github/workflows/repair.yml` (daily, AD-54) runs
+  `companies repair` on the cloud DB snapshot and opens/refreshes one PR
+  from `auto/source-repair` patching `companies.example.yaml`; unrepairable
+  sources are listed (PR body, job summary, `#agent-log` Mondays), never
+  disabled automatically.
 - Cloud scans read the committed `config/*.example.yaml` files (local
   copies are gitignored), so registry/scoring changes must land in the
   example files to reach the hourly GitHub Actions scan.

@@ -1,0 +1,136 @@
+# Source repair (AD-54). Cloud scans read config/companies.example.yaml and
+# keep their state in the cloud database, so `companies repair` run locally
+# saw neither. This runs it where the failures are: it restores the newest
+# cloud database snapshot (read-only; it never saves one), re-discovers every
+# enabled source with 3+ consecutive failures or 0 jobs, patches only the
+# entries whose new board validated with real jobs, and opens (or refreshes)
+# one pull request from the branch auto/source-repair. Nothing merges by
+# itself, and unrepairable sources are listed, never disabled.
+#
+# Gated on the same ENABLE_CLOUD_SCAN variable as the scan. Pushes with
+# AGENT_GH_TOKEN when it is set so CI runs on the PR (pushes made with
+# GITHUB_TOKEN do not trigger workflows); otherwise falls back to it.
+
+name: Source Repair
+
+on:
+  schedule:
+    - cron: "17 15 * * *"   # daily, 07:17 Pacific
+  workflow_dispatch:
+    inputs:
+      min_failures:
+        description: "Consecutive failures before a source is re-discovered"
+        default: "3"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: source-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    if: vars.ENABLE_CLOUD_SCAN == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRANCH: auto/source-repair
+      REGISTRY: config/companies.example.yaml
+      MIN_FAILURES: ${{ inputs.min_failures || '3' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.AGENT_GH_TOKEN || github.token }}
+
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      # Read the scan's newest snapshot; never save one back (the scan owns it).
+      - name: Restore the cloud database
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: data/opportunity_radar.db
+          key: radar-db-repair-${{ github.run_id }}
+          restore-keys: |
+            radar-db-
+
+      - name: Re-discover failing sources
+        if: steps.restore.outputs.cache-matched-key != ''
+        run: |
+          uv run opportunity-radar db migrate
+          uv run opportunity-radar companies repair \
+            --min-failures "$MIN_FAILURES" --registry "$REGISTRY" --report repair-report.md
+          cat repair-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: No database to read
+        if: steps.restore.outputs.cache-matched-key == ''
+        run: echo "No cloud database snapshot found; nothing to repair." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the patched registry
+        id: diff
+        if: steps.restore.outputs.cache-matched-key != ''
+        run: |
+          if git diff --quiet -- "$REGISTRY"; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The patched file must still load and pass the registry tests.
+          uv run python -c "from pathlib import Path; from opportunity_radar.config import load_companies; print(len(load_companies(Path('$REGISTRY'))), 'companies load')"
+          uv run pytest -q -p no:cacheprovider
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open or refresh the repair pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN || github.token }}
+        run: |
+          git config user.name "TheAsianFish"
+          git config user.email "jmchung2006@gmail.com"
+          repaired=$(git diff -U0 -- "$REGISTRY" | grep -c '^+  notes: .*Auto-repaired' || true)
+          git checkout -B "$BRANCH"
+          git add -- "$REGISTRY"
+          git commit -q -m "fix(registry): repoint ${repaired} failing source(s) found by the cloud repair run"
+          # One standing PR: replace the branch with this run's view of main.
+          git push -q --force origin "$BRANCH"
+          {
+            cat repair-report.md
+            echo
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+            echo "Each repointed board validated with real jobs before it was written."
+            echo "Merge to apply on the next cloud scan; close to ignore (a later run reopens it if the source still fails)."
+          } > pr-body.md
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --body-file pr-body.md >/dev/null
+            echo "Refreshed PR #$number" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "Repoint ${repaired} failing source(s) ($(date -u +%Y-%m-%d))" \
+              --body-file pr-body.md | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Repairs, manual runs and Mondays post the report; other days stay quiet.
+      - name: Post the report to #agent-log
+        if: steps.restore.outputs.cache-matched-key != ''
+        continue-on-error: true
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_AGENT_LOG: ${{ secrets.DISCORD_WEBHOOK_AGENT_LOG }}
+          CHANGED: ${{ steps.diff.outputs.changed }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$CHANGED" != "true" ] && [ "$EVENT" != "workflow_dispatch" ] \
+             && [ "$(date -u +%u)" != "1" ]; then
+            echo "Nothing repaired and not Monday; not posting."; exit 0
+          fi
+          if grep -q "^### " repair-report.md; then
+            uv run opportunity-radar notify markdown repair-report.md \
+              --title "🔧 Source repair — $(date -u +%Y-%m-%d)" --channel agent-log
+          fi

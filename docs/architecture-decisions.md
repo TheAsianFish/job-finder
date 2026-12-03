@@ -1169,3 +1169,33 @@ deadline. Augur carries `deadline: 2026-11-30`.
 Trade-offs: other projects' required work can wait behind a deadline
 project's evolve round. Deadlines are set by Patrick (or on his decision)
 for outside dates only, and expire on their own.
+
+## AD-54: Source repair runs in the cloud and proposes a pull request (2026-12-03)
+
+Context: cloud scans read `config/companies.example.yaml` and keep source
+health in the cloud database, but `companies repair` only ran from the local
+daemon, against the local database (not kept in sync) and the gitignored
+`config/companies.yaml`. A board that moved (Old Mission, Browserbase and
+Shield AI did in November) kept failing in the cloud until someone noticed
+and fixed it by hand. The repair also re-dumped the whole registry, so even a
+correct fix reformatted thousands of lines, and with no local copy it
+reported a repair it never wrote.
+
+Decision: `.github/workflows/repair.yml` runs daily. It restores the newest
+cloud database snapshot read-only, runs `companies repair --registry
+config/companies.example.yaml --report ...`, and when an entry changed runs
+the full test suite and opens (or refreshes) one standing PR from
+`auto/source-repair`, pushed with `AGENT_GH_TOKEN` so CI runs on it. Repairs
+patch only the repaired entry's `adapter`, `adapter_config` and `notes`
+lines and verify that every other entry parses back unchanged; a write that
+fails is reported as needing attention, not as repaired. The report
+separates repaired sources, sources that need a person (with failure count,
+last success and last error) and boards that are genuinely empty, and goes
+to the job summary, the PR body and, on Mondays or after a repair,
+`#agent-log`.
+
+Trade-offs: nothing merges by itself; a repair waits for Patrick's merge,
+the same as other registry changes. Unrepairable sources are listed but never
+disabled automatically (disabling needs a dated reason). The report holds
+only public registry data and error classes, so it is safe in this public
+repo's logs.

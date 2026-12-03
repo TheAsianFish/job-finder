@@ -63,7 +63,8 @@ high recall, low noise, as designed.
   changes; persistence errors now isolated per company.
 - Feedback-driven tuning (`tune` command, bounded + audited) and automatic
   source repair (`companies repair`); both run weekly from the daemon when
-  `scheduler.auto_tune: true`.
+  `scheduler.auto_tune: true`. Since 2026-12-03 repair also runs daily in
+  the cloud against the live database and opens a PR (AD-54).
 - `CLAUDE.md` added for future Claude Code session continuity.
 
 ## Post-launch fixes (2026-08-10)
