@@ -127,12 +127,26 @@ def rebase_entry_pr(repo: Path, *, branch: str, project_repo: str) -> tuple[str,
     """
     from opportunity_radar.projects.builder import find_project_entry, upsert_project
 
-    fetch = git(repo, "fetch", "-q", "origin", "main", branch)
+    # Explicit refspecs: a CI checkout is single-branch, where a bare branch
+    # name would land only in FETCH_HEAD, never in origin/<branch>.
+    refspecs = (
+        "+refs/heads/main:refs/remotes/origin/main",
+        f"+refs/heads/{branch}:refs/remotes/origin/{branch}",
+    )
+    fetch = git(repo, "fetch", "-q", "origin", *refspecs)
     if fetch.returncode != 0:
         return f"skip: fetch failed ({fetch.stderr.strip()[:100]})", []
     head = f"origin/{branch}"
     main_sha = git(repo, "rev-parse", "origin/main").stdout.strip()
     base = git(repo, "merge-base", "origin/main", head).stdout.strip()
+    if not base and git(repo, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        # CI checks the private repo out at depth 1: fetch enough history to
+        # see where the branch left main.
+        git(repo, "fetch", "-q", "--deepen=200", "origin", *refspecs)
+        base = git(repo, "merge-base", "origin/main", head).stdout.strip()
+        if not base:
+            git(repo, "fetch", "-q", "--unshallow", "origin", *refspecs)
+            base = git(repo, "merge-base", "origin/main", head).stdout.strip()
     if not base:
         return "skip: no merge base with main", []
     if base == main_sha:

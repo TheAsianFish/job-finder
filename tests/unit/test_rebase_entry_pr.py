@@ -135,3 +135,16 @@ def test_a_deleted_file_on_the_branch_is_not_replayed(clone: Path) -> None:
     move_main(clone, upsert_project(MASTER, entry("refresh")))
     status, _ = rebase_entry_pr(clone, branch="projects/demo-bullets", project_repo=REPO)
     assert status.startswith("skip: the branch d notes.md")
+
+
+def test_a_shallow_ci_checkout_is_deepened_to_find_the_base(clone: Path, tmp_path: Path) -> None:
+    move_main(clone, upsert_project(MASTER, entry("refresh")))
+    remote = clone.parent / "remote.git"
+    shallow = tmp_path / "shallow"
+    subprocess.run(
+        ["git", "clone", "-q", "--depth", "1", f"file://{remote}", str(shallow)],
+        check=True, capture_output=True,
+    )  # fmt: skip
+    status, files = rebase_entry_pr(shallow, branch="projects/demo-bullets", project_repo=REPO)
+    assert status == "ready"
+    assert files == ["projects/demo-RESULTS.md"]
