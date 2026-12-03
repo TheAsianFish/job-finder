@@ -88,6 +88,22 @@ def slug(text: str, limit: int = 40) -> str:
     return re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")[:limit] or "x"
 
 
+def strip_unfilled(tex: str) -> str:
+    """Drop any live ``\\resumeItem`` that still holds a blank to fill.
+
+    The last line of defence: whatever produced it (resume.tex itself, a
+    verified row, a rewrite), a placeholder never reaches a printed resume.
+    """
+    from opportunity_radar.resume.verified import has_blanks
+
+    kept = [
+        line
+        for line in tex.splitlines(keepends=True)
+        if line.lstrip().startswith("%") or "\\resumeItem{" not in line or not has_blanks(line)
+    ]
+    return "".join(kept)
+
+
 def load_bank(path: Path | None = None) -> Bank:
     """resume.tex plus the bullets Patrick verified (verified.yaml beside it)."""
     from opportunity_radar.resume.verified import apply_verified, load_verified
@@ -179,6 +195,13 @@ def tailor(
             guidance=guidance,
         )
         overrides = dict(outcome.accepted)
+    from opportunity_radar.resume.verified import has_blanks
+
+    # A rewrite that left a blank to fill is not usable as written.
+    overrides = {
+        key: [line for line in lines if not has_blanks(line)] for key, lines in overrides.items()
+    }
+    overrides = {key: lines for key, lines in overrides.items() if lines}
 
     out_dir.mkdir(parents=True, exist_ok=True)
     pdf_name = (
@@ -188,7 +211,7 @@ def tailor(
     compile_error = None
     trimmed: list[str] = []
     reverted: list[str] = []
-    tex = render(bank, selection, overrides)
+    tex = strip_unfilled(render(bank, selection, overrides))
     text_for_report = to_plain(tex)
     pages: int | None = None
     if compile_pdf:
@@ -208,7 +231,7 @@ def tailor(
                     if note is None:
                         break
                     trimmed.append(note)
-                tex = render(bank, selection, overrides)
+                tex = strip_unfilled(render(bank, selection, overrides))
             # Rewrites must never lose keywords that the same selection shows
             # unrewritten (selection-level trade-offs, e.g. a reviewer-advised
             # swap, are judged by the reviewer, not undone here).
@@ -218,7 +241,7 @@ def tailor(
                 if rewritten_cov + 1e-9 < plain_cov:
                     reverted.extend(overrides)
                     overrides = {}
-                    tex = render(bank, selection, overrides)
+                    tex = strip_unfilled(render(bank, selection, overrides))
                     compiled = compile_tex(tex, pdf_path)  # type: ignore[arg-type]
                     pages, text_for_report = compiled.pages, compiled.text
         except CompileError as exc:

@@ -1227,3 +1227,21 @@ Trade-offs: a rebuilt PR is force-pushed, the same as every builder update
 to these branches. The check that skips hand-edited branches is exact
 (upserting the branch's entry into its own base must reproduce the branch),
 so it errs toward leaving a PR for Patrick.
+
+## AD-56: A bullet with an unfilled blank is a question, never a printed line (2026-12-03)
+
+Context: the Anduril proposal PR was merged on 2026-11-17 with two of its
+three bullets still holding blanks (`<baseline>`, `<X>`). `verified.yaml`
+rows are trusted facts, so the tailor printed those placeholders on 7
+tailored resumes and all 5 role-family variants (no application was logged
+with one).
+
+Decision: `apply_verified` skips any row with a blank (`verified.UNFILLED`,
+the same pattern the proposal dedup uses), rewrites holding a blank are
+dropped, and `tailor.strip_unfilled` removes any live `\resumeItem` with a
+blank from every rendered resume, whatever produced it. The affected
+outputs were cleaned and recompiled. The unanswered questions live in the
+private repo's `prep/open-questions.md`.
+
+Trade-offs: a merged-but-unfilled row stays in `verified.yaml` (it still
+stops the same question being asked again) but has no effect until filled.

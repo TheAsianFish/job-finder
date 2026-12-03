@@ -331,3 +331,30 @@ def test_an_open_pr_on_the_same_branch_is_updated_not_duplicated(
     log = calls.read_text()
     assert "pr edit projects/x-bullets" in log and "new body" in log
     assert _git(remote, "show", "projects/x-bullets:notes.md") == "v2"
+
+
+def test_a_merged_bullet_with_unfilled_blanks_never_reaches_the_bank(bank):
+    """2026-12-03: two merged fill-in-the-blank bullets were printed on resumes."""
+    blanks = [
+        "Validated clustering against a <baseline> using <metric>, from <X> to <Y>.",
+        "Automated schedules for [N] workloads via the scheduling API.",
+    ]
+    apply_verified(bank, [VerifiedBullet(entry=ACME, text=t) for t in blanks])
+    acme = next(e for e in bank.entries if e.id == ACME)
+    assert not any(b.verified for b in acme.bullets)
+
+
+def test_the_rendered_resume_drops_any_item_still_holding_a_blank():
+    from opportunity_radar.resume.tailor import strip_unfilled
+
+    tex = (
+        "\\resumeItem{Shipped a real thing used by 40 teams.}\n"
+        "  \\resumeItem{Improved <metric> from <X> to <Y>.}\n"
+        "% \\resumeItem{A reserve line with <X> stays as a comment.}\n"
+        "\\resumeItem{Cut p99 latency to 12 ms [measured].}\n"
+    )
+    out = strip_unfilled(tex)
+    assert "<metric>" not in out.split("% ")[0]
+    assert "Shipped a real thing" in out
+    assert "% \\resumeItem{A reserve line with <X>" in out
+    assert "[measured]" in out  # lowercase brackets are prose, not a blank

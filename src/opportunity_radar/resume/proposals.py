@@ -59,12 +59,10 @@ def _load_log(repo: Path) -> list[dict]:
     return [r for r in rows or [] if isinstance(r, dict)]
 
 
-# A blank Patrick must fill in: <baseline>, <X>, [N].
-_BLANK = re.compile(r"<[^<>\n]{1,40}>|\[[A-Z]{1,3}\]")
-
-
 def asks_for_numbers(text: str) -> bool:
-    return bool(_BLANK.search(text))
+    from opportunity_radar.resume.verified import has_blanks
+
+    return has_blanks(text)
 
 
 def fresh(proposals: list[Proposal], repo: Path) -> list[Proposal]:
