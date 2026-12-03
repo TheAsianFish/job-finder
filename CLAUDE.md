@@ -125,11 +125,18 @@ roles are excluded. Skill demand: `uv run opportunity-radar insights skills`
   every 3 milestones and before evolve rounds and steers with reasons;
   plans get a review gate so autopilot merges them; `secrets` passes named
   credentials to one project's sessions (AD-52); a project's `deadline`
-  keeps its evolve rounds from waiting for spare usage (AD-53). Status 2026-11-17: Replay,
-  Anvil done; Switchboard, Tributary finishing (release steps are
-  Patrick's); Tape, Lease, Tern building; Augur (Metaculus forecasting
-  fleet) and Hindsight (look-ahead-free LLM trading audit) approved as
-  flagships with 4 evolve rounds and oversight on.
+  keeps its evolve rounds from waiting for spare usage (AD-53). Status 2026-12-03: Replay,
+  Anvil done; Switchboard, Tributary, Lease finishing (release PRs and
+  tags are Patrick's); Tern, Tape on their last planned milestones (no
+  more evolve rounds); Augur (public, Metaculus bot on free OpenRouter
+  models, shadow mode; a pre-registered rule decides live MiniBench
+  submission from 2026-12-14; evolve round 5 ports nostreambot's free
+  stack after that round); Hindsight paused. Proposed, awaiting
+  Patrick: Kiln (GPU kernels ranked on GPU MODE) and Whetstone (RL
+  environments with GRPO). Project resume entries are exactly 2 bullets
+  in Patrick's format (`agents/prompts/projects/bullets.md`); one resume
+  PR per project. The open to-do list is the latest "handoff" entry in
+  the hub journal.
 - Private career repo `TheAsianFish/career-private` is cloned at
   `resume/private/` (git-ignored; `CAREER_DEPLOY_KEY` deploy key for CI).
   Resume engine: `src/opportunity_radar/resume/` (AD-28, AD-29: assessment-gated
