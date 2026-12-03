@@ -200,7 +200,9 @@ companies:
   - ai
   adapter_config:
     board_token: xai
-  notes: Public greenhouse board, verified 2026-10-06.
+  enabled: false
+  notes: 'Disabled 2026-12-03: the xai Greenhouse board is gone (404); xAI roles (Grok and others) are now
+    posted on the SpaceX board, which is already polled as id spacex.'
 - id: together-ai
   name: Together AI
   domain: together.ai
@@ -268,7 +270,9 @@ companies:
   - developer-tools
   adapter_config:
     job_board_name: cursor
-  notes: Public ashby board, verified 2026-10-06.
+  enabled: false
+  notes: 'Disabled 2026-12-03: the Ashby board is gone (404 since 2026-10); roles are listed only on
+    cursor.com/careers, which has no public JSON. Postings still reach us through the Simplify feed.'
 - id: elevenlabs
   name: ElevenLabs
   domain: elevenlabs.io
@@ -364,7 +368,9 @@ companies:
   - infrastructure
   adapter_config:
     job_board_name: confluent
-  notes: Public ashby board, verified 2026-10-06.
+  enabled: false
+  notes: 'Disabled 2026-12-03: the Ashby board is empty and careers.confluent.io now redirects to IBM''s
+    careers search (IBM is a known-disabled seed: no public JSON).'
 - id: elastic
   name: Elastic
   domain: elastic.co
@@ -1001,13 +1007,15 @@ companies:
   name: Shield AI
   domain: shield.ai
   tier: strong
-  adapter: lever
+  adapter: ashby
   adapter_config:
-    site: shieldai
+    job_board_name: shield
   tags:
   - defense
   - autonomy
   enabled: true
+  notes: 'Moved from Lever (empty) to Ashby; board linked from shield.ai/careers, verified 2026-12-03 (687
+    jobs).'
 - id: zipline
   name: Zipline
   domain: flyzipline.com
@@ -1809,12 +1817,13 @@ companies:
   name: Old Mission
   domain: oldmissioncapital.com
   tier: strong
-  adapter: greenhouse
+  adapter: ashby
   adapter_config:
-    board_token: oldmissioncapital
+    job_board_name: old-mission-capital
   tags:
   - quant
-  notes: Public greenhouse board, verified 2026-10-06.
+  notes: 'Moved from Greenhouse to Ashby; board linked from oldmissioncapital.com/careers, verified
+    2026-12-03 (36 jobs).'
 - id: point72
   name: Point72
   domain: point72.com
@@ -2087,10 +2096,13 @@ companies:
   adapter: ashby
   adapter_config:
     job_board_name: cedar
+  enabled: false
   tags:
   - healthcare
   - fintech
-  notes: Public ashby board, verified 2026-10-06.
+  - simplify-tier
+  notes: 'Disabled 2026-12-03: the Ashby board is gone and no public Ashby, Greenhouse or Lever board was
+    found (cedar.com/careers renders client-side). Listed so Simplify postings keep this tier.'
 - id: ambience-healthcare
   name: Ambience Healthcare
   domain: ambiencehealthcare.com
@@ -2668,13 +2680,14 @@ companies:
   name: Browserbase
   domain: browserbase.com
   tier: exploratory
-  adapter: ashby
+  adapter: greenhouse
   adapter_config:
-    job_board_name: browserbase
+    board_token: browserbaseinc
   tags:
   - ai
   - infrastructure
-  notes: Public ashby board, verified 2026-10-08.
+  notes: 'Moved from Ashby to Greenhouse; board linked from browserbase.com/careers, verified 2026-12-03
+    (16 jobs).'
 - id: turbopuffer
   name: turbopuffer
   domain: turbopuffer.com
