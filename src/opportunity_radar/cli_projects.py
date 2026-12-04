@@ -35,6 +35,46 @@ def _save_and_push(projects, message: str, push: bool) -> str:
     return commit_and_push(private_dir(), message, push=push)
 
 
+PUSH_ATTEMPTS = 3
+
+
+def _update_projects(mutate, message: str, push: bool) -> str:
+    """Apply one change to projects.yaml on top of the remote's latest copy.
+
+    The builder rewrites projects.yaml on every run, so a change made to a
+    copy loaded minutes earlier can lose the push race: on 2026-12-03 Tern's
+    finish set status "done", the push hit "the remote changed the same
+    lines", and the project stayed "finishing", so the builder would have
+    re-run its finish session. Here the change is a function: on a lost race
+    the unpushed commit is undone and the change re-applied to a fresh pull.
+    """
+    import subprocess
+
+    from opportunity_radar.projects.portfolio import load_projects, save_projects
+    from opportunity_radar.resume.ledger import commit_and_push, pull_latest
+    from opportunity_radar.resume.paths import private_dir
+
+    repo = private_dir()
+    status = ""
+    for attempt in range(1, PUSH_ATTEMPTS + 1):
+        if push:
+            pulled = pull_latest(repo)
+            if pulled:
+                console.print(f"[yellow]{pulled}[/yellow]")
+        projects = load_projects()
+        mutate(projects)
+        save_projects(projects)
+        status = commit_and_push(repo, message, push=push)
+        if not status.startswith("push failed") or attempt == PUSH_ATTEMPTS:
+            return status
+        # Undo our local commit (its files stay in the worktree), drop our
+        # projects.yaml edit, and redo the change on the remote's version.
+        subprocess.run(["git", "-C", str(repo), "reset", "-q", "--mixed", "HEAD~1"], check=False)
+        subprocess.run(["git", "-C", str(repo), "checkout", "--", "projects.yaml"], check=False)
+        console.print(f"[yellow]{status}; retrying ({attempt + 1}/{PUSH_ATTEMPTS})[/yellow]")
+    return status
+
+
 def _load_fresh(push: bool):
     """projects.yaml as the remote has it now. The builder rewrites the file
     on every run, so a command that edits a stale local copy collides with it
@@ -550,8 +590,14 @@ def _propose_entry(
     )
     warning = f"\n⚠️ Numbers not backed by RESULTS.md: {', '.join(unbacked)}" if unbacked else ""
     if final:
+
+        def mark_done(fresh_projects) -> None:
+            fresh = find(fresh_projects, slug)
+            if fresh is not None:
+                fresh.status = "done"
+
         project.status = "done"
-        console.print(_save_and_push(projects, f"projects: {project.slug} done", push))
+        console.print(_update_projects(mark_done, f"projects: {project.slug} done", push))
         _notify(
             f"🏁 Project finished: {project.title}",
             f"Repo: {repo_url}\nResume entry for your review: {url}{warning}",

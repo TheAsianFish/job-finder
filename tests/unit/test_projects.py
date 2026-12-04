@@ -980,3 +980,79 @@ def test_oversight_fields_stay_out_of_the_file_until_set(tmp_path):
     assert "overseen_at" not in text
     a = load_projects(private_dir() / "projects.yaml")[0]
     assert a.oversee and a.frontier == ["X (2026)"] and a.secrets == ["T"]
+
+
+def test_finish_marks_done_even_when_another_writer_pushed_projects_yaml_meanwhile(
+    tmp_path, monkeypatch
+):
+    """2026-12-03: Tern's finish lost the push race and stayed "finishing"."""
+    import subprocess
+
+    from opportunity_radar import cli_projects
+    from opportunity_radar.cli import app
+
+    def git(repo: Path, *args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            capture_output=True, text=True, check=True,
+        ).stdout  # fmt: skip
+
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    private = tmp_path / "private"
+    other = tmp_path / "other"
+    for clone in (private, other):
+        subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+    monkeypatch.setenv("OPPORTUNITY_RADAR_PRIVATE_DIR", str(private))
+    git(private, "checkout", "-q", "-b", "main")
+    save_projects(
+        [
+            Project(slug="evalkit", title="Evalkit", status="finishing"),
+            Project(slug="kiln", title="Kiln", status="building"),
+        ]
+    )
+    git(private, "add", "-A")
+    git(private, "commit", "-q", "-m", "seed")
+    git(private, "push", "-q", "-u", "origin", "main")
+    git(other, "pull", "-q", "origin", "main")
+    git(other, "checkout", "-q", "main")
+
+    worktree = tmp_path / "wt"
+    worktree.mkdir()
+    (worktree / "resume.tex").write_text(load_fixture("resume_sample.tex"), encoding="utf-8")
+
+    def fake_pr(repo, *, branch, title, body, message, write, token=None):
+        # While the finish runs, the builder pushes its own projects.yaml edit
+        # on the lines next to evalkit's status, so a plain rebase conflicts.
+        path = other / "projects.yaml"
+        text = path.read_text()
+        text = text.replace("title: Evalkit", "title: Evalkit v2")
+        text = text.replace("status: building", "status: finishing")
+        path.write_text(text)
+        git(other, "commit", "-qam", "projects: builder update")
+        git(other, "push", "-q", "origin", "main")
+        write(worktree)
+        return "https://github.com/TheAsianFish/career-private/pull/31"
+
+    monkeypatch.setattr("opportunity_radar.resume.private_pr.open_private_pr", fake_pr)
+    monkeypatch.setattr(cli_projects, "_notify", lambda *a, **k: None)
+    entry = tmp_path / "RESUME.tex"
+    entry.write_text(ENTRY, encoding="utf-8")
+    results = tmp_path / "RESULTS.md"
+    results.write_text("Replayed 250 traces. Success 61% -> 78%. p95 840ms.", encoding="utf-8")
+    interview = tmp_path / "INTERVIEW.md"
+    interview.write_text("1. Walk me through it.", encoding="utf-8")
+    result = CliRunner().invoke(
+        app,
+        ["projects", "finish", "evalkit", "--entry", str(entry), "--results", str(results),
+         "--interview", str(interview), "--no-voice", "--push"],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+
+    git(other, "pull", "-q", "origin", "main")
+    pushed = (other / "projects.yaml").read_text()
+    statuses = {p.slug: p.status for p in load_projects()}
+    assert statuses == {"evalkit": "done", "kiln": "finishing"}
+    assert "title: Evalkit v2" in pushed  # the other writer's change survives
+    assert pushed.count("status: done") == 1
+    assert git(private, "status", "--porcelain") == ""
