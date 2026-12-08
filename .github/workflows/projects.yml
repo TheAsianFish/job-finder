@@ -23,7 +23,7 @@ name: Project builder
 
 on:
   schedule:
-    - cron: "17 */3 * * *"   # next builder step
+    - cron: "17 */2 * * *"   # next builder step (every 2h since 2026-12-08)
     - cron: "0 16 * * 1"     # Mondays 09:00 PT: scout new proposals
     - cron: "0 17 * * 0"     # Sundays 10:00 PT: weekly study pack
   workflow_dispatch:
@@ -96,7 +96,7 @@ jobs:
           echo "Key works: model calls succeed and billing is active."
 
   control:
-    if: vars.ENABLE_PROJECT_BUILDER == 'true' && (github.event_name == 'workflow_dispatch' && inputs.action != 'scout' && inputs.action != 'study' && inputs.action != 'keycheck' || github.event.schedule == '17 */3 * * *')
+    if: vars.ENABLE_PROJECT_BUILDER == 'true' && (github.event_name == 'workflow_dispatch' && inputs.action != 'scout' && inputs.action != 'study' && inputs.action != 'keycheck' || github.event.schedule == '17 */2 * * *')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:

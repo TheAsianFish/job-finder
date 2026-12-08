@@ -46,7 +46,7 @@ flowchart LR
   posts nothing; after a run that only decided, the wake-up waits 30 minutes
   (2026-10-17: it had posted every 10 minutes while the governor held Anvil
   and Tributary).
-- **Cadence.** A builder step every 3 hours (`17 */3 * * *`, unreliable on
+- **Cadence.** A builder step every 2 hours (`17 */2 * * *`, unreliable on
   GitHub, hence the wake-up above), a scout run on Mondays 09:00 PT, a study
   pack on Sundays. Hard caps: Opus build ≤ 230 min, review ≤ 70 min.
   Replay's M1 (scaffold, CI, first vertical slice, review) took 49 minutes.
@@ -151,8 +151,8 @@ reads the plan's real meters: one one-word Haiku call in stream-json
 (`scripts/usage_probe.sh`) returns the 5-hour and 7-day utilization. It then
 scales how many projects may start sessions, like an autoscaler:
 - **4 projects** while the 7-day meter is well behind a straight-line pace to
-  85% at the weekly reset, stepping down to **1** as it catches up, and **0**
-  past the pace, at the 85% ceiling, or while a limit is hit.
+  92% at the weekly reset, stepping down to **1** as it catches up, and **0**
+  past the pace, at the 92% ceiling, or while a limit is hit.
 - **The 5-hour window:** one project above 50%, none above 80%, so your own
   sessions always have room.
 - Merges and CI re-runs always go through.

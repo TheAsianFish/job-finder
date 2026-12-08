@@ -467,7 +467,7 @@ and his approval.
   (Fable, weekly) proposes three projects from skill demand, per-role
   reviews (`reports/project-queue.md`) and what the resume already shows;
   Patrick approves from the GitHub app.
-- **Builder** (`projects.yml`, every 3 hours): `projects step` reads the
+- **Builder** (`projects.yml`, every 2 hours): `projects step` reads the
   project repo through `gh` and returns one stage (create, plan, address,
   merge, wait, build, finish, idle). Fable plans and reviews; Opus builds a
   single milestone with subagents and addresses comments. One open agent PR
@@ -762,7 +762,7 @@ Decision (`projects/usage.py`):
 - **Scale.** `capacity` maps the meter to how many projects may start agent
   sessions (4 down to 0), in priority order, with the reason:
   - The 7-day meter is compared with a straight line from 15% at the start
-    of the week to an 85% ceiling at the reset. The headroom left for
+    of the week to a 92% ceiling at the reset (85% until 2026-12-08). The headroom left for
     Patrick's own use is 15% of the week. Below half the pace line: 4
     projects; then 3, 2 and 1 as the meter nears the line; 0 once it is 20%
     past the line or at the ceiling.

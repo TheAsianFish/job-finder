@@ -37,7 +37,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 MAX_PROJECTS = 4
-WEEKLY_CEILING = 0.85  # the builder never pushes the 7-day meter past this
+WEEKLY_CEILING = 0.92  # the builder never pushes the 7-day meter past this (0.85 until 2026-12-08)
 FIVE_HOUR_STOP = 0.80  # no new sessions above this 5-hour utilization
 FIVE_HOUR_SLOW = 0.50  # one project at a time above this
 PACE_FLOOR = 0.15  # early in the week the pace line starts here, not at 0

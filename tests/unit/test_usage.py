@@ -12,6 +12,7 @@ from opportunity_radar.projects.builder import RepoState, Stage, pick
 from opportunity_radar.projects.portfolio import Project, save_projects
 from opportunity_radar.projects.usage import (
     MAX_PROJECTS,
+    WEEKLY_CEILING,
     Meter,
     Row,
     capacity,
@@ -138,7 +139,8 @@ def test_projection_does_the_simple_math():
             seven_day_after=0.2),
     ]  # fmt: skip
     text = projection(rows, Meter(five_hour=0.1, seven_day=0.25))
-    assert "5.0% of the week" in text and "about 12 more" in text
+    runs = int((WEEKLY_CEILING - 0.25) / 0.05 + 1e-9)
+    assert "5.0% of the week" in text and f"about {runs} more" in text
     assert projection([], None) == "no measured runs yet"
 
 
