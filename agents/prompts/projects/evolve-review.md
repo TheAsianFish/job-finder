@@ -13,7 +13,10 @@ deep, practical and finishable.
   measured result or capability with a stated hypothesis, is practical on a
   laptop and in CI, is one PR of work, and is something an intern can explain
   and defend. Check `project.steer` in the Context: every direction from
-  Patrick is either planned here or already done.
+  Patrick is either planned here or already done. A project without a live
+  showcase site (standards, AD-57) must have a showcase milestone here;
+  judge it on whether a visitor can watch the core mechanism respond to an
+  input, not on depth.
 - Fix the plan directly on this branch when it is close: sharpen a
   definition of done, merge two thin milestones, cut one that fails the bar
   (say so in the Evolution section). At most 3 new milestones may remain.

@@ -50,6 +50,12 @@ The bar for a milestone (all must hold):
 - It is **one PR** (roughly 2-5 hours of focused work) and leaves the project
   green and runnable.
 
+The showcase is the one exception to "never a new technology": if the repo
+has no live showcase site meeting the standards (AD-57), planning it is
+required this round, as its own milestone, whatever else you choose. Its
+definition of done names the interaction, the real code or committed data
+it runs on, the Playwright smoke test, and the deploy workflow.
+
 ## 3. Decide
 
 **If one to three candidates clear the bar,** write them into PLAN.md on this

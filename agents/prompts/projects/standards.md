@@ -46,6 +46,30 @@ The bar (non-negotiable):
   Never claim "state of the art" or "beats X" without a same-protocol number
   in RESULTS.md, with the source of X. An independent overseer checks this
   every few milestones and its directions arrive in `project.steer`.
+- **A live showcase anyone can click (AD-57).** A recruiter gives a
+  project about 30 seconds, and a link they can use beats a results table.
+  Every project ships a public, interactive demo site, deployed by the
+  repo's own workflow to its own GitHub Pages
+  (`https://theasianfish.github.io/<repo>/`), linked on the README's first
+  line with a screenshot. Pages serves static files only, so the demo runs
+  the project's real code in the browser where it can: Rust via
+  wasm-pack, C/C++ via Emscripten, Go via `GOOS=js`/TinyGo, Python via
+  Pyodide, models via onnxruntime-web or transformers.js, data via sql.js
+  or DuckDB-Wasm. Where it cannot (a server, a GPU, a cluster, a tournament),
+  it is an interactive explorer of the project's committed real results and
+  recordings (traces, ledgers, benchmark runs) and says so on the page;
+  nothing on it is invented or simulated without a label. It shows the hard
+  part working: the visitor changes an input (a query, a clock skew, a
+  prompt, a kill point, a kernel size) and watches the core mechanism respond, then
+  sees the headline number beside its outside reference. No backend, no API
+  keys or tokens in the browser, no trackers. Keep it small and fast (plain
+  TypeScript + Vite, or a single static page; a chart library is fine), with
+  a Playwright smoke test that loads the built site and exercises the
+  interaction. The deploy workflow runs on pushes to `main` that touch the
+  site or its data (path filters, `timeout-minutes`), uses only
+  `GITHUB_TOKEN` with `pages: write`, and skips with a notice while the repo
+  is private (`if: ${{ !github.event.repository.private }}`); "make the repo
+  public" then goes in the maintainer's moves.
 - **Production engineering.** Typed code (mypy/pyright strict or TypeScript
   strict), formatted and linted, unit + integration tests (offline, fast,
   deterministic; network mocked), CI on GitHub Actions, Dockerfile where it
@@ -116,7 +140,8 @@ Process rules:
   (local-model runs, benchmarks, load or chaos tests, long evals) goes in a
   manually triggered workflow (`workflow_dispatch`) or a `make` target run
   locally, never on every push. Cache dependencies.
-- Never sign up for services, buy anything, publish packages, or deploy.
+- Never sign up for services, buy anything, publish packages, or deploy
+  anywhere except the showcase on the repo's own GitHub Pages (above).
   The only credentials you may use are `ANTHROPIC_API_KEY` (a capped key for
   evals/integration tests) and the ones `project.secrets` names (present in
   your environment only for that project, for the purpose its plan states);
@@ -141,7 +166,14 @@ Memory and handover (every stage):
   for future agents and for Patrick (what it is, architecture in a few lines,
   status by milestone, key decisions and why, measured results so far, known
   problems, what's next, and his piece: which component and its status).
-  Under 400 words; replace, don't append.
+  Under 400 words; replace, don't append. End it with `**Your moves.**`: a
+  numbered list of only what Patrick must do himself (add a named secret,
+  register somewhere, make the repo public, tag a release, a decision), each
+  with the exact command or URL and its date if it has one, checked against
+  the repo's current state (a merged PR is not a move); `none` when there is
+  nothing. Anything you can do with public data (reading a public page,
+  filling a file from public sources with links as evidence) you do
+  yourself instead of listing it.
 - Also write `.agent/journal.md`: 2-5 lines on what this run did and what's
   next. It goes into the shared journal.
 

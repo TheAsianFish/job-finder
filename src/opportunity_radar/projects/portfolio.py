@@ -75,6 +75,9 @@ class Project:
     # Patrick's per-project override of builder.EVOLVE_ROUNDS (0 = default),
     # for a project he wants to keep growing (Replay v2, 2026-10-20).
     evolve_rounds: int = 0
+    # Set by `projects reopen` (AD-57): the next evolve round may run even at
+    # a plan size an earlier round already looked at; cleared when it starts.
+    reopened: bool = False
     # The strongest outside results this project is measured against, each
     # with its source and date (AD-52). Kept current by the overseer from web
     # research, never from the project's own numbers or the hub.
@@ -140,6 +143,7 @@ def load_projects(path: Path | None = None) -> list[Project]:
         data["evolved_at"] = [int(n) for n in data.get("evolved_at") or []]
         data["evolve_rounds"] = int(data.get("evolve_rounds") or 0)
         data["oversee"] = bool(data.get("oversee"))
+        data["reopened"] = bool(data.get("reopened"))
         data["overseen_at"] = [int(n) for n in data.get("overseen_at") or []]
         out.append(Project(**data))
     return out
@@ -159,6 +163,7 @@ def save_projects(projects: list[Project], path: Path | None = None) -> None:
             "steer",
             "evolved_at",
             "evolve_rounds",
+            "reopened",
             "frontier",
             "oversee",
             "overseen_at",

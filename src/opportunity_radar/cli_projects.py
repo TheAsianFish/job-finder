@@ -225,6 +225,87 @@ def projects_steer(
     console.print(_save_and_push(projects, f"projects: steer {project.slug}", push))
 
 
+@projects_app.command("reopen")
+def projects_reopen(
+    slug: str,
+    direction: str = typer.Argument(..., help="What the extra evolve round must plan"),
+    deadline: str = typer.Option(
+        "", "--deadline", help="YYYY-MM-DD: until then the round never waits for spare usage"
+    ),
+    push: bool = typer.Option(True, "--push/--no-push"),
+) -> None:
+    """Give a done (or finishing) project one more evolve round with a direction (AD-57)."""
+    from datetime import date
+
+    from opportunity_radar.projects.builder import EVOLVE_ROUNDS
+    from opportunity_radar.projects.portfolio import find
+
+    if not direction.strip():
+        console.print("[red]A reopened project needs a direction[/red]")
+        raise typer.Exit(1)
+    if deadline:
+        try:
+            date.fromisoformat(deadline)
+        except ValueError as exc:
+            console.print(f"[red]--deadline must be YYYY-MM-DD, not {deadline!r}[/red]")
+            raise typer.Exit(1) from exc
+    projects = _load_fresh(push)
+    project = find(projects, slug)
+    if project is None:
+        console.print(f"[red]No project {slug!r} in projects.yaml[/red]")
+        raise typer.Exit(1)
+    if project.status not in ("done", "finishing", "building") or not project.repo:
+        console.print(f"[red]{project.slug} is {project.status}; only built projects reopen[/red]")
+        raise typer.Exit(1)
+    allowed = project.evolve_rounds or EVOLVE_ROUNDS
+    project.evolve_rounds = max(allowed, len(project.evolved_at)) + 1
+    project.reopened = True
+    project.status = "building"
+    project.steer.append(direction.strip())
+    if deadline:
+        project.deadline = deadline
+    git = _save_and_push(projects, f"projects: reopen {project.slug}", push)
+    console.print(
+        f"{project.slug} -> building, evolve round {len(project.evolved_at) + 1} "
+        f"of {project.evolve_rounds} ({git})"
+    )
+
+
+@projects_app.command("todo")
+def projects_todo() -> None:
+    """Patrick's moves: each project's maintainer steps, from its living summary."""
+    from opportunity_radar.projects.portfolio import load_projects
+    from opportunity_radar.resume.paths import private_dir
+
+    hub = private_dir() / "hub" / "projects"
+    shown = 0
+    for project in load_projects():
+        if project.status not in ("building", "finishing", "done", "approved"):
+            continue
+        path = hub / f"{project.slug}.md"
+        moves = _maintainer_moves(path.read_text(encoding="utf-8")) if path.exists() else ""
+        console.print(f"[bold]{project.slug}[/bold] ({project.status})")
+        console.print(f"  {moves or '(no maintainer steps recorded yet)'}")
+        shown += 1
+    if not shown:
+        console.print("No active or finished projects.")
+
+
+def _maintainer_moves(summary: str) -> str:
+    """The text of a summary's '**Next ...**' paragraph or list (AD-57)."""
+    lines = summary.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("**Next") or line.startswith("**Your moves"):
+            head = line.split("**", 2)[-1].strip()
+            body = [head] if head else []
+            for nxt in lines[i + 1 :]:
+                if not nxt.strip() or nxt.startswith("**"):
+                    break
+                body.append(nxt.strip().removeprefix("- "))
+            return " ".join(body)
+    return ""
+
+
 @projects_app.command("step")
 def projects_step(
     slug: str = typer.Option(None, "--slug", help="Work on this project instead of the next one"),
@@ -311,6 +392,7 @@ def projects_step(
             # Counted when the round starts, like CI fixes: a round that
             # decides nothing is worth adding is not run again (AD-44).
             project.evolved_at.append(len(state.milestones))
+            project.reopened = False
             changed = True
         if not dry_run and stage.kind == "oversee":
             # Counted when it starts, like evolve rounds (AD-52).

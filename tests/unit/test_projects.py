@@ -1056,3 +1056,99 @@ def test_finish_marks_done_even_when_another_writer_pushed_projects_yaml_meanwhi
     assert "title: Evalkit v2" in pushed  # the other writer's change survives
     assert pushed.count("status: done") == 1
     assert git(private, "status", "--porcelain") == ""
+
+
+def test_reopen_gives_a_done_project_one_more_evolve_round(tmp_path):
+    from opportunity_radar.cli import app
+    from opportunity_radar.resume.paths import private_dir
+
+    path = private_dir() / "projects.yaml"
+    tern = Project(
+        slug="tern", title="Tern", status="done", repo="TheAsianFish/tern", evolved_at=[11, 14]
+    )
+    save_projects([tern, Project(slug="idea", title="Idea")])
+    assert "reopened" not in path.read_text()
+    done = RepoState(exists=True, plan=PLAN.replace("[ ]", "[x]"))
+    # Its last round added nothing at this size, and both rounds are spent.
+    assert decide(replace(tern, status="building", evolved_at=[3, 3]), done, NOW).kind == "finish"
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        ["projects", "reopen", "tern", "Ship a live demo", "--deadline", "2027-01-08", "--no-push"],
+    )
+    assert result.exit_code == 0, result.output
+    assert "evolve round 3 of 3" in result.output
+    reopened = load_projects(path)[0]
+    assert reopened.status == "building" and reopened.reopened
+    assert reopened.evolve_rounds == 3 and reopened.steer == ["Ship a live demo"]
+    assert reopened.deadline == "2027-01-08"
+    # The round runs even at a plan size an earlier round already saw.
+    same_size = replace(reopened, evolved_at=[3, 3])
+    stage = decide(same_size, done, NOW)
+    assert stage.kind == "evolve" and "round 3 of 3" in stage.reason
+    # Once started (the flag cleared), the bound holds again.
+    assert decide(replace(same_size, evolved_at=[3, 3, 3], reopened=False), done, NOW).kind == (
+        "finish"
+    )
+
+    # Refusals: an unbuilt project, an empty direction, a malformed deadline.
+    assert runner.invoke(app, ["projects", "reopen", "idea", "x", "--no-push"]).exit_code == 1
+    assert runner.invoke(app, ["projects", "reopen", "tern", "  ", "--no-push"]).exit_code == 1
+    bad = ["projects", "reopen", "tern", "x", "--deadline", "soon", "--no-push"]
+    assert runner.invoke(app, bad).exit_code == 1
+
+
+def test_cli_step_clears_reopened_when_the_round_starts(tmp_path, monkeypatch):
+    from opportunity_radar import cli_projects
+    from opportunity_radar.cli import app
+    from opportunity_radar.resume.paths import private_dir
+
+    save_projects(
+        [
+            Project(
+                slug="eddy",
+                title="Eddy",
+                status="building",
+                autopilot=True,
+                evolved_at=[3, 3],
+                evolve_rounds=3,
+                reopened=True,
+            )
+        ]
+    )
+    gh = FakeGh(plan=PLAN.replace("[ ]", "[x]"))
+    monkeypatch.setattr("opportunity_radar.projects.builder.gh_cli", lambda token=None: gh)
+    monkeypatch.setattr(cli_projects, "_candidate_summary", lambda: {})
+    out = tmp_path / "context.json"
+    result = CliRunner().invoke(app, ["projects", "step", "--out", str(out), "--no-push"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_text())["stage"] == "evolve"
+    eddy = load_projects(private_dir() / "projects.yaml")[0]
+    assert eddy.evolved_at == [3, 3, 3] and not eddy.reopened
+
+
+def test_todo_lists_each_projects_maintainer_moves():
+    from opportunity_radar.cli import app
+    from opportunity_radar.cli_projects import _maintainer_moves
+    from opportunity_radar.resume.paths import private_dir
+
+    listed = "**Status.** ok\n\n**Next (maintainer).**\n- Fill the file.\n- Tag v0.1.0.\n\n**His"
+    assert _maintainer_moves(listed) == "Fill the file. Tag v0.1.0."
+    assert _maintainer_moves("**Next.** Add the Kaggle keys.\n\n**His piece.**") == (
+        "Add the Kaggle keys."
+    )
+    assert _maintainer_moves("no such section") == ""
+
+    save_projects(
+        [
+            Project(slug="kiln", title="Kiln", status="building", repo="TheAsianFish/kiln"),
+            Project(slug="idea", title="Idea"),
+        ]
+    )
+    hub = private_dir() / "hub" / "projects"
+    hub.mkdir(parents=True, exist_ok=True)
+    (hub / "kiln.md").write_text("**Next.** Add POPCORN_API_KEY.\n")
+    result = CliRunner().invoke(app, ["projects", "todo"])
+    assert result.exit_code == 0, result.output
+    assert "Add POPCORN_API_KEY." in result.output and "idea" not in result.output

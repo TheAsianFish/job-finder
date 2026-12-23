@@ -362,7 +362,7 @@ def decide(project: Project, state: RepoState, now: datetime | None = None) -> S
     # that adds nothing is not repeated at the same plan size.
     size = len(state.milestones)
     rounds = project.evolve_rounds or EVOLVE_ROUNDS
-    if len(project.evolved_at) < rounds and size not in project.evolved_at:
+    if len(project.evolved_at) < rounds and (size not in project.evolved_at or project.reopened):
         if project.oversee and done not in project.overseen_at:
             # The evolve round plans from where the project stands against
             # the outside world, not only against its own earlier numbers.

@@ -29,8 +29,9 @@ plan; do not implement features yet.
      leaves the project runnable. M1 is scaffolding + CI + a thin vertical
      slice that already touches the core problem; the core works by M3, and
      later milestones climb the question ladder (each one an experiment with
-     a hypothesis and a measured result); the last milestone is release
-     readiness + RESULTS.md. Fold every item of `project.steer` into the plan;
+     a hypothesis and a measured result); the showcase site (standards, AD-57)
+     lands with the first milestone that has a real result to show and grows
+     with later ones; the last milestone is release readiness + RESULTS.md. Fold every item of `project.steer` into the plan;
      when a steer item sets the milestone count, it overrides 5-8.
    - `CONTRIBUTING.md`: setup, commands, conventions, quality gates (the
      contributor guide; also what future sessions read first).

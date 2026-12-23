@@ -98,7 +98,9 @@ numbers, the resume bullets and a spoken-answer drill.
 | Stop / never build | `pause` / `reject` the same way |
 | Get new ideas now | Run workflow → `scout` |
 | Let it run unattended | `autopilot: true` on that project |
-| Publish / deploy | Follow the project's `RELEASE.md` (agents never sign up for services or use credentials) |
+| Publish / deploy | Follow the project's `RELEASE.md` (agents never sign up for services or use credentials; the one deploy they make is the showcase on the repo's own GitHub Pages, AD-57) |
+| See what's waiting on you | `uv run opportunity-radar projects todo` (each project's "Your moves", from its living summary) |
+| Grow a finished project | `uv run opportunity-radar projects reopen <slug> "direction" [--deadline YYYY-MM-DD]` |
 
 ## Models and roles
 
@@ -190,6 +192,25 @@ capacity, spend per project, and how many more runs fit this week.
   adds a direction every later session on that project must follow
   (`--clear` drops them; no text lists them). Use it to redirect a project
   between PRs.
+- **Reopen (AD-57).** `projects reopen <slug> "direction"` sets a done
+  project back to building with one more evolve round and the direction as
+  a steer. That round runs even if an earlier one already looked at the
+  same plan size; `--deadline` keeps it from waiting for spare usage.
+
+## Showcase sites (AD-57)
+
+Every project ships a public, interactive demo on its own GitHub Pages
+(`https://theasianfish.github.io/<repo>/`): the real code compiled to the
+browser (WASM, Pyodide, onnxruntime-web, DuckDB-Wasm) where possible,
+otherwise an explorer of the committed real results, labelled as such. The
+visitor changes an input and watches the core mechanism respond, then sees
+the headline number beside its outside reference. The repo's workflow
+deploys it with `GITHUB_TOKEN`; it skips while the repo is private (Pages on
+a private repo needs a paid plan), so "make the repo public" becomes one of
+the maintainer's moves. Plans include it from the first milestone with a
+result; finished projects get it through `reopen`. Each living summary ends
+with **Your moves**: only what Patrick must do himself, with commands and
+dates.
 
 ## The frontier and the overseer (AD-52)
 

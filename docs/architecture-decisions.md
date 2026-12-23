@@ -1245,3 +1245,29 @@ private repo's `prep/open-questions.md`.
 
 Trade-offs: a merged-but-unfilled row stays in `verified.yaml` (it still
 stops the same question being asked again) but has no effect until filled.
+
+## AD-57: Every project gets a live showcase; finished projects can be reopened (2026-12-23)
+
+Context: Patrick found the finished projects flat. Each is a repo with a
+RESULTS.md table, which a recruiter skimming for 30 seconds never opens, and
+Augur stalled on maintainer steps (a resolution file, a registration) that
+were buried in its living summary. Done projects had no way back into the
+builder except a hand edit of projects.yaml (Augur, 2026-12-08), and the
+evolve guard (never twice at one plan size) could block that round anyway.
+
+Decision: the standards require a public, interactive showcase on the
+repo's own GitHub Pages: the real code in the browser where it can run
+there, otherwise an explorer of committed real results, labelled as such,
+with a Playwright smoke test. It is the only deploy agents make, needs no
+sign-up and no secret beyond `GITHUB_TOKEN`, and skips while a repo is
+private. Plans include it, and evolve rounds must plan it when it is
+missing (the review gate checks). `projects reopen` gives a built project
+one more evolve round with a direction (`reopened` lets that round run at a
+plan size already seen, cleared when it starts) and an optional deadline
+(AD-53). Living summaries end with "Your moves", and `projects todo` lists
+them; agents do public-data chores themselves instead of listing them.
+
+Trade-offs: showcase milestones spend builder sessions on presentation, not
+depth, in the last weeks of the Max plan. A static site cannot host a live
+server, so service projects (Switchboard, Lease, Tributary) show replays of
+recorded runs or WASM builds of their core, not the deployed service.

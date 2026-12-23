@@ -125,15 +125,13 @@ roles are excluded. Skill demand: `uv run opportunity-radar insights skills`
   every 3 milestones and before evolve rounds and steers with reasons;
   plans get a review gate so autopilot merges them; `secrets` passes named
   credentials to one project's sessions (AD-52); a project's `deadline`
-  keeps its evolve rounds from waiting for spare usage (AD-53). Status 2026-12-03: Replay,
-  Anvil done; Switchboard, Tributary, Lease finishing (release PRs and
-  tags are Patrick's); Tern, Tape on their last planned milestones (no
-  more evolve rounds); Augur (public, Metaculus bot on free OpenRouter
-  models, shadow mode; a pre-registered rule decides live MiniBench
-  submission from 2026-12-14; evolve round 5 ports nostreambot's free
-  stack after that round); Hindsight paused. Proposed, awaiting
-  Patrick: Kiln (GPU kernels ranked on GPU MODE) and Whetstone (RL
-  environments with GRPO). Project resume entries are exactly 2 bullets
+  keeps its evolve rounds from waiting for spare usage (AD-53). Every project ships an interactive showcase
+  on its own GitHub Pages; `projects reopen` gives a done project another
+  evolve round, `projects todo` lists Patrick's moves (AD-57). Status 2026-12-23: Replay, Anvil,
+  Tributary, Switchboard, Lease, Tern, Tape and Augur done and reopened
+  for a showcase round (AD-57); Kiln and Whetstone building, blocked on
+  Patrick's Kaggle/Popcorn secrets; Parity, Splice, Gauge approved;
+  Hindsight and Quiver paused. Project resume entries are exactly 2 bullets
   in Patrick's format (`agents/prompts/projects/bullets.md`); one resume
   PR per project. The open to-do list is the latest "handoff" entry in
   the hub journal.
