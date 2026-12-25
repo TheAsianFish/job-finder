@@ -1575,12 +1575,13 @@ companies:
   name: Miro
   domain: miro.com
   tier: broad
-  adapter: ashby
+  adapter: greenhouse
   adapter_config:
-    job_board_name: miro
+    board_token: realtimeboardglobal
+  notes: 'Auto-repaired 2026-12-25 by `companies repair`: ashby {''job_board_name'': ''miro''} -> greenhouse
+    {''board_token'': ''realtimeboardglobal''} (10 jobs at validation).'
   tags:
   - collaboration
-  notes: Public ashby board, verified 2026-10-06.
 - id: smartsheet
   name: Smartsheet
   domain: smartsheet.com
